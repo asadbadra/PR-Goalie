@@ -33,7 +33,7 @@ describe("load and save", () => {
     const queue = await NightQueue.load(file);
 
     expect(queue.entries).toEqual([]);
-    expect(queue.next()).toBeUndefined();
+    expect(await queue.next()).toBeUndefined();
   });
 
   it("reads back every change, and leaves no temporary file", async () => {
@@ -60,10 +60,10 @@ describe("load and save", () => {
     writeFileSync(`${file}.tmp`, saved.slice(0, saved.length / 2));
 
     const reloaded = await NightQueue.load(file);
-    expect(reloaded.next()?.pr).toBe(2);
+    expect((await reloaded.next())?.pr).toBe(2);
 
     await reloaded.markStarted(2);
-    expect((await NightQueue.load(file)).next()).toMatchObject({ pr: 2, status: "in_progress" });
+    expect(await (await NightQueue.load(file)).next()).toMatchObject({ pr: 2, status: "in_progress" });
   });
 
   it.each(["", "{", "null", "{}", '{"entries":[{"pr":1}]}'])(
@@ -81,16 +81,16 @@ describe("next", () => {
   it("gives pending PRs in the order they were queued", async () => {
     const queue = await queueOf(ref(30), ref(10), ref(20));
 
-    expect(queue.next()?.pr).toBe(30);
+    expect((await queue.next())?.pr).toBe(30);
     await queue.markDone(30);
-    expect(queue.next()?.pr).toBe(10);
+    expect((await queue.next())?.pr).toBe(10);
   });
 
   it("gives the interrupted PR first", async () => {
     const queue = await queueOf(ref(1), ref(2));
     await queue.markStarted(2);
 
-    expect((await NightQueue.load(file)).next()?.pr).toBe(2);
+    expect((await (await NightQueue.load(file)).next())?.pr).toBe(2);
   });
 
   it("gives nothing once every PR is done or failed", async () => {
@@ -98,7 +98,54 @@ describe("next", () => {
     await queue.markDone(1);
     await queue.markFailed(2, "no luck");
 
-    expect(queue.next()).toBeUndefined();
+    expect(await queue.next()).toBeUndefined();
+  });
+});
+
+describe("attempt limit", () => {
+  /** One run of the program that takes the next PR, starts it, and is killed. */
+  async function runAndCrash(maxAttempts?: number): Promise<number | undefined> {
+    const queue = await NightQueue.load(file, { maxAttempts });
+    const entry = await queue.next();
+    if (entry) await queue.markStarted(entry.pr);
+    return entry?.pr;
+  }
+
+  it("gives up on a PR that crashes every run, and moves on to the next", async () => {
+    await queueOf(ref(1), ref(2));
+
+    const started = [];
+    for (let run = 0; run < 8; run += 1) started.push(await runAndCrash());
+
+    expect(started).toEqual([1, 1, 1, 2, 2, 2, undefined, undefined]);
+    const { entries } = await NightQueue.load(file);
+    expect(entries).toHaveLength(2);
+    for (const entry of entries) {
+      expect(entry).toMatchObject({
+        status: "failed",
+        attempts: 3,
+        error: "gave up after 3 attempts",
+      });
+      expect(entry.finishedAt).toBeDefined();
+    }
+  });
+
+  it("takes the limit from maxAttempts", async () => {
+    await queueOf(ref(1));
+
+    expect(await runAndCrash(2)).toBe(1);
+    expect(await runAndCrash(2)).toBe(1);
+    expect(await runAndCrash(2)).toBeUndefined();
+    expect((await NightQueue.load(file)).entries[0]?.error).toBe("gave up after 2 attempts");
+  });
+
+  it("stays given up when the same PR is queued again after a restart", async () => {
+    await queueOf(ref(1));
+    for (let run = 0; run < 4; run += 1) await runAndCrash();
+
+    const restarted = await queueOf(ref(1));
+
+    expect(await restarted.next()).toBeUndefined();
   });
 });
 
@@ -109,7 +156,7 @@ describe("add", () => {
 
     await queue.add([ref(1)]);
 
-    expect(queue.next()).toBeUndefined();
+    expect(await queue.next()).toBeUndefined();
   });
 
   it.each([
@@ -123,7 +170,7 @@ describe("add", () => {
     await queue.add([moved]);
 
     expect(queue.entries).toHaveLength(1);
-    expect(queue.next()).toMatchObject({ ...moved, status: "pending", attempts: 0 });
+    expect(await queue.next()).toMatchObject({ ...moved, status: "pending", attempts: 0 });
   });
 
   it("does not disturb a PR that is under way", async () => {
@@ -132,17 +179,32 @@ describe("add", () => {
 
     await queue.add([ref(1)]);
 
-    expect(queue.next()).toMatchObject({ status: "in_progress", attempts: 1 });
+    expect(await queue.next()).toMatchObject({ status: "in_progress", attempts: 1 });
   });
 
-  it("gives a failed PR another try", async () => {
+  it("leaves a failed PR alone while its commits are unchanged", async () => {
     const queue = await queueOf(ref(1));
     await queue.markFailed(1, "no luck");
 
     await queue.add([ref(1)]);
 
-    expect(queue.next()).toMatchObject({ pr: 1, status: "pending" });
-    expect(queue.next()?.error).toBeUndefined();
+    expect(await queue.next()).toBeUndefined();
+    expect(queue.entries[0]).toMatchObject({ status: "failed", error: "no luck" });
+  });
+
+  it.each([
+    ["its head moved", ref(1, "head-new"), {}],
+    ["main moved", ref(1, "head-1", "main-2"), {}],
+    ["retryFailed is set", ref(1), { retryFailed: true }],
+  ])("queues a failed PR again when %s", async (_why, again, options) => {
+    const queue = await queueOf(ref(1));
+    await queue.markStarted(1);
+    await queue.markFailed(1, "no luck");
+
+    await queue.add([again], options);
+
+    expect(await queue.next()).toMatchObject({ ...again, status: "pending", attempts: 0 });
+    expect((await queue.next())?.error).toBeUndefined();
   });
 });
 

@@ -22,26 +22,39 @@ export interface QueueEntry extends PrRef {
   error?: string;
 }
 
+export interface QueueOptions {
+  /** How many times one version of a PR may be started before the queue gives up on it. Default 3. */
+  maxAttempts?: number;
+}
+
+export interface AddOptions {
+  /** Queue failed PRs again even when neither commit has moved. Default false. */
+  retryFailed?: boolean;
+}
+
 /** The PRs of the night, in order. Every change is on disk before its promise resolves. */
 export class NightQueue {
   private constructor(
     private readonly file: string,
     private readonly items: QueueEntry[],
+    private readonly maxAttempts: number,
   ) {}
 
   /**
    * Reads the saved queue, or starts an empty one when there is none. A queue that cannot be read is
    * an error: starting over would redo finished work without anyone noticing.
    */
-  static async load(file: string): Promise<NightQueue> {
+  static async load(file: string, { maxAttempts = 3 }: QueueOptions = {}): Promise<NightQueue> {
     let text: string;
     try {
       text = await readFile(file, "utf8");
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return new NightQueue(file, []);
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return new NightQueue(file, [], maxAttempts);
+      }
       throw error;
     }
-    return new NightQueue(file, parseEntries(text, file));
+    return new NightQueue(file, parseEntries(text, file), maxAttempts);
   }
 
   async save(): Promise<void> {
@@ -59,10 +72,10 @@ export class NightQueue {
   }
 
   /**
-   * Queues PRs. A PR that is done, waiting or under way for the same two commits is left alone. One
-   * that failed, or whose code or main has moved, starts again as pending.
+   * Queues PRs. A PR already known for the same two commits is left alone, whatever its status, unless
+   * it failed and `retryFailed` is set. One whose code or main has moved starts again as pending.
    */
-  async add(refs: readonly PrRef[]): Promise<void> {
+  async add(refs: readonly PrRef[], { retryFailed = false }: AddOptions = {}): Promise<void> {
     for (const { pr, headSha, mainSha } of refs) {
       const fresh: QueueEntry = {
         pr,
@@ -77,7 +90,7 @@ export class NightQueue {
       if (!known) {
         this.items.push(fresh);
       } else if (
-        known.status === "failed" ||
+        (retryFailed && known.status === "failed") ||
         known.headSha !== headSha ||
         known.mainSha !== mainSha
       ) {
@@ -87,12 +100,19 @@ export class NightQueue {
     await this.save();
   }
 
-  /** What to work on now: the PR a kill interrupted, else the first one waiting. */
-  next(): Readonly<QueueEntry> | undefined {
-    return (
-      this.items.find((entry) => entry.status === "in_progress") ??
-      this.items.find((entry) => entry.status === "pending")
-    );
+  /**
+   * What to work on now: the PR a kill interrupted, else the first one waiting. A PR that has used up
+   * its attempts is marked failed and passed over, so one that crashes the program cannot hold up the
+   * night. Call it only between PRs: one still being worked on looks just like an interrupted one.
+   */
+  async next(): Promise<Readonly<QueueEntry> | undefined> {
+    for (;;) {
+      const entry =
+        this.items.find((item) => item.status === "in_progress") ??
+        this.items.find((item) => item.status === "pending");
+      if (!entry || entry.attempts < this.maxAttempts) return entry;
+      await this.markFailed(entry.pr, `gave up after ${entry.attempts} attempts`);
+    }
   }
 
   async markStarted(pr: number): Promise<void> {
