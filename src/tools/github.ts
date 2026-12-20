@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { isRecord } from "../scout/files.js";
 import type { PrResult } from "../types.js";
 
@@ -38,6 +39,10 @@ const CREW_BRANCH_PREFIX = "nightshift/";
 const GH_TIMEOUT_MS = 2 * 60 * 1000;
 const LIST_LIMIT = "1000";
 
+// Fixed places, not PATH: a writable folder on PATH could hold another program named gh, which
+// would then run with the crew's GitHub token.
+const GH_PLACES = ["/usr/bin/gh", "/usr/local/bin/gh", "/opt/homebrew/bin/gh"];
+
 const LABEL_COLORS: Record<PrResult["verdict"], string> = {
   ready: "0e8a16",
   repaired: "1d76db",
@@ -46,10 +51,16 @@ const LABEL_COLORS: Record<PrResult["verdict"], string> = {
 };
 const CREW_LABELS = Object.keys(LABEL_COLORS).map(labelFor);
 
+export function findGh(places = GH_PLACES): string {
+  const found = places.find((place) => existsSync(place));
+  if (found === undefined) throw new Error(`gh is not installed in any of ${places.join(", ")}`);
+  return found;
+}
+
 export const runGh: GhRunner = (args, input = "") =>
   new Promise((resolve, reject) => {
     const child = execFile(
-      "gh",
+      findGh(),
       args,
       {
         timeout: GH_TIMEOUT_MS,

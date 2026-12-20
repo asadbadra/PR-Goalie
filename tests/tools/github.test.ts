@@ -1,5 +1,7 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createGitHub } from "../../src/tools/github.js";
+import { createGitHub, findGh } from "../../src/tools/github.js";
+import { makeRepo } from "../scout/fixture.js";
 
 const REPO = "owner/name";
 
@@ -193,6 +195,13 @@ describe("openOrUpdateRepairPr", () => {
       },
     ]);
   });
+});
+
+it("finds gh in the first fixed place that has it", async () => {
+  const folder = await makeRepo({ gh: "" });
+  const missing = join(folder, "missing", "gh");
+  expect(findGh([missing, join(folder, "gh")])).toBe(join(folder, "gh"));
+  expect(() => findGh([missing])).toThrow(`gh is not installed in any of ${missing}`);
 });
 
 describe("failures", () => {
