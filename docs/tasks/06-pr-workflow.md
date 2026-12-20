@@ -1,8 +1,9 @@
 # Task 06: per-PR workflow with saved progress
 
 Branch: `feat/pr-workflow`
+Base: `feat/night-queue`
 
-Read `docs/context.md` and `docs/workflow.md` first. Tasks 03 and 04 must already be merged.
+Read `docs/context.md` and `docs/workflow.md` first. Use the queue as it exists on the base branch; where this brief's function names differ from that code, use the code's names.
 
 ## Goal
 
@@ -13,7 +14,7 @@ One pull request goes through fixed steps as an Omega workflow. If the program i
 1. An Omega workflow with three steps in order: `sync`, `check`, `verdict`. Use the workflow API in `@future-agi/omega-core`; read the installed type definitions for the exact names. The documentation calls them `defineWorkflow`, `toolStep`, `outputStep` and `AgentWorkflowRunner`.
 2. The step bodies are passed in as functions, so tests can use stubs. Provide default bodies:
    - `sync`: a stub that records the pull request as synced. The real one comes later.
-   - `check`: loads the saved repo profile and calls `runChecks` from the Checker.
+   - `check`: a stub that returns an empty list of check results. The Checker is being built on another branch, so do not import it. The real step body is passed in by the caller in a later task.
    - `verdict`: builds a `PrResult` (see `src/types.ts`): `ready` when everything passed, otherwise `needs-human` with a reason naming the failed checks.
 3. **Saving checkpoints.** Omega keeps workflow checkpoints in memory. After every checkpoint event, write the checkpoint to `state/checkpoints/pr-<number>.json`, to a temporary file first and then renamed.
 4. `runPr(pr, deps)`:
