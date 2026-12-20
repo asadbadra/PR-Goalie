@@ -1,5 +1,7 @@
 # Task 02: Scout, the repo profile
 
+Status: merged. Kept as a record.
+
 Read `docs/context.md` first. The scaffold from task 01 must already be in place.
 
 ## Goal
