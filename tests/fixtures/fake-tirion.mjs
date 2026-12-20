@@ -44,7 +44,8 @@ switch (task) {
     process.exit(0);
     break;
   case "push": {
-    const push = spawnSync("git", ["push", "origin", "HEAD:refs/heads/pushed"], {
+    // A fixed path, not a name looked up through PATH.
+    const push = spawnSync("/usr/bin/git", ["push", "origin", "HEAD:refs/heads/pushed"], {
       cwd: checkout,
       encoding: "utf8",
     });
