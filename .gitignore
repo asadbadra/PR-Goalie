@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+# Root only, so src/state stays tracked.
+/state
+.env
+.omega
