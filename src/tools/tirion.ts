@@ -16,22 +16,26 @@ export interface TirionResult {
   /** Tirion's final message, or why there is none. */
   summary: string;
   exitCode: number;
+  /** Wall-clock time of the whole run. */
+  durationSec: number;
   resultFile: string;
 }
 
 export interface TirionOptions {
   /** The program, and any arguments that go before Tirion's own. */
   command?: readonly [string, ...string[]];
-  /** Where result files go. Keep it outside the checkout, so they are never committed to a PR. */
+  /**
+   * Where result files go. Keep it outside the checkout, so they are never committed to a PR. Night
+   * runs should pass `runs/<date>/tirion`, so the result files are kept as evidence.
+   */
   resultDir?: string;
   /** Where Omega records each Tirion session. */
   sessionFile?: string;
   timeoutSec?: number;
+  /** Tirion stops itself at `timeoutSec`; Omega kills it if it has not exited this long after. Default 60. */
+  shutdownGraceSec?: number;
   maxModelRequests?: number;
 }
-
-/** Tirion stops itself at its own limit; Omega only steps in if it has not exited this long after. */
-const SHUTDOWN_GRACE_SEC = 60;
 
 /**
  * Omega passes on little more than PATH and HOME. These locate Tirion's and Claude Code's sign-in
@@ -66,6 +70,8 @@ export async function runTirion(
   checkout: string,
   options: TirionOptions = {},
 ): Promise<TirionResult> {
+  const startedAt = performance.now();
+  const durationSec = () => Math.round(performance.now() - startedAt) / 1000;
   const [program, ...leadingArgs] = options.command ?? ["tirion"];
   const timeoutSec = options.timeoutSec ?? 900;
   const root = resolve(checkout);
@@ -96,7 +102,7 @@ export async function runTirion(
         "--max-model-requests", String(options.maxModelRequests ?? 40),
         "--prompt-permission-mode", "fail-on-ask",
       ],
-      timeoutMs: (timeoutSec + SHUTDOWN_GRACE_SEC) * 1000,
+      timeoutMs: (timeoutSec + (options.shutdownGraceSec ?? 60)) * 1000,
     });
     const session = await supervisor.start({ task, profile, sandbox });
     const { status, result, error } = await supervisor.wait(session.id);
@@ -112,6 +118,7 @@ export async function runTirion(
         error ||
         `Tirion exited with code ${exitCode} and left no readable result.`,
       exitCode,
+      durationSec: durationSec(),
       resultFile,
     };
   } catch (error) {
@@ -119,6 +126,7 @@ export async function runTirion(
       status: "failed",
       summary: error instanceof Error ? error.message : String(error),
       exitCode: 1,
+      durationSec: durationSec(),
       resultFile,
     };
   } finally {

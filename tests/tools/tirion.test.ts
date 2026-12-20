@@ -38,6 +38,15 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 describe("runTirion", () => {
   it("reports success when Tirion completes the task", async () => {
     const result = await runTirion("create file", checkout, options);
@@ -49,6 +58,7 @@ describe("runTirion", () => {
     });
     expect(readFileSync(join(checkout, "hello.txt"), "utf8")).toBe("hi");
     expect(existsSync(result.resultFile)).toBe(true);
+    expect(result.durationSec).toBeGreaterThan(0);
   });
 
   it.each([
@@ -63,6 +73,21 @@ describe("runTirion", () => {
     expect(result).toMatchObject({ status, exitCode });
     expect(result.summary).toContain(summary);
   });
+
+  it("stops a Tirion that hangs past its timeout, and leaves no process running", async () => {
+    const result = await runTirion("sleep", checkout, {
+      ...options,
+      timeoutSec: 1,
+      shutdownGraceSec: 1,
+    });
+
+    expect(result.status).toBe("timed_out");
+    expect(result.durationSec).toBeGreaterThanOrEqual(2);
+    expect(result.durationSec).toBeLessThan(15);
+    const pids = JSON.parse(readFileSync(join(checkout, "pids.json"), "utf8")) as number[];
+    expect(pids).toHaveLength(2);
+    await expect.poll(() => pids.filter(isRunning), { timeout: 5_000 }).toEqual([]);
+  }, 30_000);
 
   it("returns a failure when the program or the checkout does not exist", async () => {
     const noProgram = await runTirion("create file", checkout, {

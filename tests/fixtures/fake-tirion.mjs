@@ -1,5 +1,5 @@
 // Stands in for the Tirion CLI in tests. The task text on standard input picks the behaviour.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -28,6 +28,14 @@ switch (task) {
   case "time out":
     finish(143, { outcome: { status: "cancelled" } });
     break;
+  case "sleep": {
+    // Ignores its own --timeout, with a process of its own running, as a hung Tirion would.
+    const nap = "setTimeout(() => {}, 30_000)";
+    const child = spawn(process.execPath, ["-e", nap], { stdio: "ignore" });
+    writeFileSync(join(checkout, "pids.json"), JSON.stringify([process.pid, child.pid]));
+    setTimeout(() => {}, 30_000);
+    break;
+  }
   case "exit 0 without a result":
     process.exit(0);
     break;
