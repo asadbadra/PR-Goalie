@@ -1,5 +1,7 @@
 # Task 01: project scaffold
 
+Status: merged. Kept as a record.
+
 Read `docs/context.md` first.
 
 ## Goal
