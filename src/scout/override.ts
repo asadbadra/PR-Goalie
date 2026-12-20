@@ -2,9 +2,7 @@ import { join } from "node:path";
 import { parse } from "yaml";
 import type { RepoProfile } from "../types.js";
 import { defaultTimeoutSec } from "./detect.js";
-import { isRecord, readIfExists } from "./files.js";
-
-export const OVERRIDE_FILE = "nightshift.yml";
+import { isRecord, OVERRIDE_FILE, readIfExists } from "./files.js";
 
 /** The owner's nightshift.yml cannot be used. `field` is null when the file as a whole is bad. */
 export class OverrideError extends Error {
