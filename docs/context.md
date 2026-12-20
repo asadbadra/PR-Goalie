@@ -64,5 +64,5 @@ docs/           context and task briefs
 ## Working rules for an agent in this repo
 
 - Do the task in the brief and nothing more.
-- Do not commit, push, create branches or open pull requests. The human does that after reviewing.
-- When finished, run lint and tests, then report: what you built, which files changed, the test result, and anything you were unsure about.
+- Follow `docs/workflow.md` for branching, committing, pushing, opening the pull request and stopping for review.
+- Never merge a pull request until the human says the review is approved.

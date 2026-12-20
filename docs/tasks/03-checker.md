@@ -1,6 +1,8 @@
 # Task 03: Checker
 
-Read `docs/context.md` first. Tasks 01 and 02 must already be in place.
+Branch: `feat/checker`
+
+Read `docs/context.md` and `docs/workflow.md` first. Tasks 01, 02 and 02b must already be merged.
 
 ## Goal
 
@@ -17,10 +19,13 @@ Given a checked-out repository and its `RepoProfile`, run the install command an
    - Sets `CI=true` in the command's environment. Does not pass through any variable whose name contains `TOKEN`, `SECRET`, `KEY` or `PASSWORD`.
 2. `runChecks(repoPath, profile, options?): Promise<{ install: CheckResult; checks: CheckResult[] }>`
    - Runs the install command first. If it fails or times out, the checks are not run and `checks` is empty.
+   - An empty install command means there is nothing to install. The install result is then reported as `pass` with a duration of 0 and an output tail saying the step was skipped.
    - Runs every check even when an earlier one fails. The full picture is needed as evidence.
    - Results are in the same order as the profile's checks.
    - `options.onResult` is called after each command finishes, so the caller can log progress.
-3. `allPassed(results): boolean`
+3. `changedFiles(repoPath): Promise<string[]>`
+   - Returns the tracked files that differ from the last commit, using `git status --porcelain`. Some lint scripts rewrite files, and the caller needs to know when a check has changed the working folder.
+4. `allPassed(results): boolean`
    - True only when the install and every check passed.
 
 ## Tests, in `tests/checker/`
@@ -32,6 +37,8 @@ Use tiny shell commands, not real project builds:
 - a command that reads from standard input, checking that it does not hang;
 - an install failure, checking that no checks run;
 - one failing check among three, checking that all three results are returned in order;
+- an empty install command, checking that the checks still run;
+- `changedFiles` on a temporary git repository, before and after a tracked file is edited;
 - an environment variable named `MY_SECRET_TOKEN` set in the test process, checking that the command cannot see it.
 
 ## Limits
