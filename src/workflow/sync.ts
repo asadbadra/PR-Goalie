@@ -54,19 +54,22 @@ export async function syncPr(options: SyncOptions): Promise<SyncResult> {
       status !== "unresolved" && (await succeeds(workdir, ["diff", "--quiet", main, "HEAD"])),
     ...(tirion && { tirion }),
   });
+  // Given to the merge as well as the commit: git refuses to start a merge without a committer, and
+  // the machine running the night may have no name and email set.
+  const identity = {
+    GIT_AUTHOR_NAME: author.name,
+    GIT_AUTHOR_EMAIL: author.email,
+    GIT_COMMITTER_NAME: author.name,
+    GIT_COMMITTER_EMAIL: author.email,
+  };
   const commit = () =>
-    git(workdir, ["commit", "--quiet", "-m", `chore: merge main into pr-${pr}`], {
-      GIT_AUTHOR_NAME: author.name,
-      GIT_AUTHOR_EMAIL: author.email,
-      GIT_COMMITTER_NAME: author.name,
-      GIT_COMMITTER_EMAIL: author.email,
-    });
+    git(workdir, ["commit", "--quiet", "-m", `chore: merge main into pr-${pr}`], identity);
 
   if (await succeeds(workdir, ["merge-base", "--is-ancestor", main, "HEAD"])) {
     return finish("up-to-date");
   }
 
-  const merge = await tryGit(workdir, ["merge", "--no-commit", "--no-ff", main]);
+  const merge = await tryGit(workdir, ["merge", "--no-commit", "--no-ff", main], identity);
   if (merge.code === 0) {
     await commit();
     return finish("merged");

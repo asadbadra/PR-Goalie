@@ -42,6 +42,10 @@ beforeEach(() => {
   workdir = join(dir, "work", "clone");
   tasks = [];
   mkdirSync(origin);
+  // No machine-wide git settings: a night run must not depend on someone having set a name and email.
+  writeFileSync(join(dir, "empty-gitconfig"), "");
+  vi.stubEnv("GIT_CONFIG_GLOBAL", join(dir, "empty-gitconfig"));
+  vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
   git(origin, "init", "-q", "-b", "main");
   git(origin, "config", "core.autocrlf", "false");
   commitFile("shared.txt", "base\n");
@@ -51,6 +55,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   rmSync(dir, { recursive: true, force: true });
 });
 

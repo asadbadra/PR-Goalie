@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
+import { findProgram } from "./run-program.js";
 
 export interface GitResult {
   code: number;
@@ -25,7 +26,8 @@ export function tryGit(
   env: Record<string, string> = {},
 ): Promise<GitResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn("git", [...FIXED_CONFIG, ...args], {
+    // A fixed place, not a name looked up through PATH.
+    const child = spawn(findProgram("git"), [...FIXED_CONFIG, ...args], {
       cwd,
       env: { ...inheritedEnv(), GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", ...env },
       stdio: ["ignore", "pipe", "pipe"],
