@@ -1,7 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { RepoProfile } from "../types.js";
-import { isRecord, readIfExists } from "./files.js";
+import { isRecord, OVERRIDE_FILE, readIfExists } from "./files.js";
 
 type PackageManager = "npm" | "pnpm" | "yarn";
 
@@ -47,24 +47,27 @@ export function defaultTimeoutSec(checkName: string): number {
 /** Works out a profile from the repository's files. Runs nothing. */
 export async function detectProfile(repoPath: string): Promise<RepoProfile> {
   const rootFiles = (await readdir(repoPath)).sort();
-  const manifest = await readManifest(repoPath);
+  const found = await readManifest(repoPath);
+  const manifest = found ?? {};
   const manager = detectManager(manifest, rootFiles);
 
   return {
-    install: hasLockfile(manager, rootFiles) ? CLEAN_INSTALL[manager] : `${manager} install`,
+    install: found === null ? "" : installCommand(manifest, manager, rootFiles),
     checks: detectChecks(manifest, manager),
     protectedPaths: [
       ".github/",
+      // Listed even when absent, so a repair can neither edit nor add one to drop a failing check.
+      OVERRIDE_FILE,
       ...rootFiles.filter((file) => PROTECTED_ROOT_FILES.some((pattern) => pattern.test(file))),
     ],
     source: "detected",
   };
 }
 
-async function readManifest(repoPath: string): Promise<Record<string, unknown>> {
+async function readManifest(repoPath: string): Promise<Record<string, unknown> | null> {
   const path = join(repoPath, "package.json");
   const text = await readIfExists(path);
-  if (text === null) return {};
+  if (text === null) return null;
 
   let manifest: unknown;
   try {
@@ -83,6 +86,18 @@ function detectManager(manifest: Record<string, unknown>, rootFiles: string[]): 
   const byField = LOCKFILES.find(([manager]) => manager === declared);
   const byLockfile = LOCKFILES.find(([manager]) => hasLockfile(manager, rootFiles));
   return (byField ?? byLockfile)?.[0] ?? "npm";
+}
+
+function installCommand(
+  manifest: Record<string, unknown>,
+  manager: PackageManager,
+  rootFiles: string[],
+): string {
+  if (!hasLockfile(manager, rootFiles)) return `${manager} install`;
+  // Yarn 2 replaced --frozen-lockfile with --immutable.
+  const yarnMajor = /^yarn@(\d+)/.exec(String(manifest.packageManager))?.[1];
+  if (Number(yarnMajor) >= 2) return "yarn install --immutable";
+  return CLEAN_INSTALL[manager];
 }
 
 function hasLockfile(manager: PackageManager, rootFiles: string[]): boolean {

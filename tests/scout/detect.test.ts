@@ -15,7 +15,7 @@ describe("detectProfile", () => {
     expect(await detectProfile(repo)).toEqual({
       install,
       checks: [{ name: "test", command, timeoutSec: 600 }],
-      protectedPaths: [".github/", lockfile],
+      protectedPaths: [".github/", "nightshift.yml", lockfile],
       source: "detected",
     });
   });
@@ -43,6 +43,20 @@ describe("detectProfile", () => {
       "yarn.lock": "",
     });
     expect((await detectProfile(repo)).install).toBe("yarn install --frozen-lockfile");
+  });
+
+  it.each([
+    ["yarn@4.1.0", "yarn install --immutable"],
+    ["yarn@2.0.0+sha224.abc123", "yarn install --immutable"],
+    ["yarn@10.0.0", "yarn install --immutable"],
+    ["yarn@1.22.22", "yarn install --frozen-lockfile"],
+    ["yarn", "yarn install --frozen-lockfile"],
+  ])("installs %s with `%s`", async (packageManager, install) => {
+    const repo = await makeRepo({
+      "package.json": manifest([], { packageManager }),
+      "yarn.lock": "",
+    });
+    expect((await detectProfile(repo)).install).toBe(install);
   });
 
   it("keeps only lint, test and build, in that order", async () => {
@@ -81,14 +95,18 @@ describe("detectProfile", () => {
     ];
     const files = [...configs, "README.md", "index.ts", "package.json"];
     const repo = await makeRepo(Object.fromEntries(files.map((name) => [name, "{}"])));
-    expect((await detectProfile(repo)).protectedPaths).toEqual([".github/", ...configs]);
+    expect((await detectProfile(repo)).protectedPaths).toEqual([
+      ".github/",
+      "nightshift.yml",
+      ...configs,
+    ]);
   });
 
-  it("gives a repository with no package.json an empty checks list", async () => {
+  it("gives a repository with no package.json nothing to install and no checks", async () => {
     expect(await detectProfile(await makeRepo())).toEqual({
-      install: "npm install",
+      install: "",
       checks: [],
-      protectedPaths: [".github/"],
+      protectedPaths: [".github/", "nightshift.yml"],
       source: "detected",
     });
   });

@@ -6,7 +6,7 @@ const files = { "package.json": manifest(["test"]), "package-lock.json": "" };
 const detected = {
   install: "npm ci",
   checks: [{ name: "test", command: "npm run test", timeoutSec: 600 }],
-  protectedPaths: [".github/", "package-lock.json"],
+  protectedPaths: [".github/", "nightshift.yml", "package-lock.json"],
   source: "detected",
 };
 
@@ -45,9 +45,17 @@ protectedPaths:
     expect(await getProfile(repo)).toEqual({
       install: "make deps",
       checks: [{ name: "unit", command: "make unit", timeoutSec: 90 }],
-      protectedPaths: ["infra/"],
+      protectedPaths: ["infra/", "nightshift.yml"],
       source: "nightshift.yml",
     });
+  });
+
+  it("lists nightshift.yml once when the override already protects it", async () => {
+    const repo = await makeRepo({
+      ...files,
+      "nightshift.yml": "protectedPaths: [nightshift.yml, infra/]",
+    });
+    expect((await getProfile(repo)).protectedPaths).toEqual(["nightshift.yml", "infra/"]);
   });
 
   it("fails on a malformed nightshift.yml instead of using the detected profile", async () => {
