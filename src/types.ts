@@ -1,4 +1,5 @@
 export interface RepoProfile {
+  /** An empty string means there is nothing to install. */
   install: string;
   checks: { name: string; command: string; timeoutSec: number }[];
   protectedPaths: string[];
