@@ -110,11 +110,16 @@ export function createSonarClient(dependencies: SonarDependencies): SonarClient 
 
   async function getJson<T>(path: string, query: Query): Promise<T> {
     const url = addressOf(path, query);
-    let response = await request(url);
-    for (let tries = 1; response.status === 429 && tries < MAX_TRIES; tries++) {
+    // A request that fails on the network, a 429 and a 5xx are all worth another try.
+    const attempt = () => request(url).catch((error: unknown) => error as Error);
+    const isTemporary = (reply: Response | Error) =>
+      reply instanceof Error || reply.status === 429 || reply.status >= 500;
+    let response = await attempt();
+    for (let tries = 1; isTemporary(response) && tries < MAX_TRIES; tries++) {
       await sleep(FIRST_RETRY_MS * 2 ** (tries - 1));
-      response = await request(url);
+      response = await attempt();
     }
+    if (response instanceof Error) throw response;
     if (!response.ok) {
       throw new Error(`SonarQube request to ${url} failed with status ${response.status}`);
     }

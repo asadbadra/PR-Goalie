@@ -199,6 +199,18 @@ describe("requests", () => {
     expect(sleeps).toEqual([5_000]);
   });
 
+  it("retries a request that failed on the network, and a 503", async () => {
+    const { client, sleeps } = setup([new TypeError("fetch failed"), { status: 503 }, gate]);
+    expect(await client.getGate(PROJECT, 7)).toMatchObject({ status: "passed" });
+    expect(sleeps).toEqual([5_000, 10_000]);
+  });
+
+  it("gives up after five failed requests", async () => {
+    const { client, requests } = setup([new TypeError("fetch failed")]);
+    expect(await messageOf(client.getGate(PROJECT, 7))).toMatch(/failed: TypeError: fetch failed/);
+    expect(requests).toHaveLength(5);
+  });
+
   it("gives up after five 429s, doubling the wait each time", async () => {
     const { client, requests, sleeps } = setup([{ status: 429 }]);
     expect(await messageOf(client.getGate(PROJECT, 7))).toMatch(
