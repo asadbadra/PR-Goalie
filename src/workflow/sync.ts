@@ -129,6 +129,12 @@ async function openClone(repoUrl: string, workdir: string): Promise<void> {
   if (stdout.trim() !== repoUrl) {
     throw new Error(`${workdir} is a clone of ${stdout.trim() || "nothing"}, not of ${repoUrl}.`);
   }
+  await removeLocks(workdir);
+}
+
+/** Removes the locks a killed git leaves behind. Only for a clone nothing else is using. */
+export async function removeLocks(workdir: string): Promise<void> {
+  const gitDir = join(workdir, ".git");
   const refs = await readdir(join(gitDir, "refs"), { recursive: true });
   const names = [...(await readdir(gitDir)), ...refs.map((name) => join("refs", name))];
   for (const name of names.filter((entry) => entry.endsWith(".lock"))) {
@@ -144,8 +150,8 @@ async function fetchCommits(workdir: string, pr: number, headSha: string): Promi
   }
 }
 
-/** Drops any unfinished merge and uncommitted change, and puts the crew's branch at the PR's head. */
-async function startBranch(workdir: string, branch: string, headSha: string): Promise<void> {
+/** Drops any unfinished merge and uncommitted change, and puts the crew's branch at a commit. */
+export async function startBranch(workdir: string, branch: string, headSha: string): Promise<void> {
   await git(workdir, ["reset", "--quiet", "--hard"]);
   await git(workdir, ["checkout", "--quiet", "--force", "--no-track", "-B", branch, headSha]);
   await git(workdir, ["clean", "--quiet", "-ffd"]);
