@@ -43,7 +43,15 @@ Settings come from environment variables:
 | `OMEGA_MODEL` | The agents' model as `vendor:model`, with that vendor's key, such as `ANTHROPIC_API_KEY`. Without it, plain rules take the agents' place. |
 | `MAX_TIRION_RUNS_PER_HOUR` | Default 4. |
 | `MAX_TIRION_RUNS_PER_NIGHT` | Default 20. |
-| `MAX_MODEL_CALLS` | Per night. Default 400. |
+| `MAX_MODEL_CALLS` | Per night. Default 1500. |
+
+## The crew
+
+The Diagnoser, the Reviewer and the Reporter are agents on the Omega framework. The Fixer is Tirion, and it alone edits code.
+
+- **Tools:** the Diagnoser investigates a red pull request. It can read files, search, list files, look at the diff, run a failing check again and recall lessons. It cannot write, use the network or open files that may hold secrets.
+- **Handoffs:** the Diagnoser hands a pull request to the Fixer or to a human. The Reviewer approves a repair, hands it to a human, or sends it back to the Fixer once. Plain code has the last word on every handoff, and the log says so when it overrules one.
+- **Memory:** the crew stores a short lesson after a repair that worked, was given up or was vetoed. Later diagnoses and repairs of the same check or SonarQube rule get up to three of them as hints.
 
 ## AI tools used
 

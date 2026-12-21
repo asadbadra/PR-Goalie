@@ -1,7 +1,8 @@
-import { agent, type ModelProvider, type OmegaApp } from "@future-agi/omega-core";
+import { agent, type ModelProvider } from "@future-agi/omega-core";
 import type { QueueStatus } from "../state/queue.js";
-import type { PrResult } from "../types.js";
-import { ask, buildPrompt, limitText, sentencesOf, strictObject } from "./ask.js";
+import type { Handoff, PrResult } from "../types.js";
+import { ask, buildPrompt, limitText, type MakeApp, sentencesOf, strictObject } from "./ask.js";
+import type { Lesson } from "./lessons.js";
 
 export interface ReportInput {
   /** The night, as YYYY-MM-DD. */
@@ -13,6 +14,10 @@ export interface ReportInput {
   startedAt: string;
   finishedAt: string;
   budgets: { name: string; used: number; limit: number }[];
+  /** Says that the agents ran without a model. */
+  modelNotice?: string;
+  /** The lessons stored tonight. */
+  lessons: Lesson[];
 }
 
 export interface Report {
@@ -44,21 +49,26 @@ export const reporterAgent = (model?: string) =>
 export async function writeReport(
   input: ReportInput,
   model: ModelProvider | undefined,
-  app?: OmegaApp,
+  makeApp?: MakeApp,
 ): Promise<Report> {
-  const answer =
+  const reply =
     model &&
-    (await ask<{ summary: string }>(reporterAgent(model.id), reportPrompt(input), model, app));
+    (await ask<{ summary: string }>(reporterAgent(model.id), reportPrompt(input), model, {
+      makeApp,
+    }));
   // Every number in the report comes from code, so a sentence with one of the model's own is dropped.
-  const sentences = sentencesOf(answer?.summary ?? "").filter((sentence) => !/\d/.test(sentence));
+  const sentences = sentencesOf(reply?.answer?.summary ?? "").filter((sentence) => !/\d/.test(sentence));
   const summary = escapeMarkdown(limitText(sentences.join(" "), 5, 1_000));
 
   const sections = [
     `# PR Goalie report, night of ${input.date}`,
+    input.modelNotice === undefined ? "" : `**${input.modelNotice}**`,
     summary,
     verdictSection(input.results),
     listSection("Needs a human", input.results, "needs-human"),
     listSection("Repairs made", input.results, "repaired"),
+    handoffSection(input.results),
+    lessonSection(input),
     nightSection(input),
   ];
   return {
@@ -96,6 +106,33 @@ function listSection(title: string, results: PrResult[], verdict: PrResult["verd
   });
   const body = rows.length > 0 ? table(["Pull request", "Why", "Time"], rows) : "None.";
   return `## ${title}\n\n${body}`;
+}
+
+function handoffSection(results: PrResult[]): string {
+  const line = (label: string, matches: (handoff: Handoff) => boolean) => {
+    const prs = results.filter(({ handoffs = [] }) => handoffs.some(matches));
+    const numbers = prs.length > 0 ? ` (${prs.map(({ pr }) => `#${pr}`).join(", ")})` : "";
+    return `- ${label}: ${prs.length}${numbers}`;
+  };
+  return [
+    "## Handoffs",
+    "",
+    line("Diagnoser to Fixer", ({ from, to }) => from === "diagnoser" && to === "fixer"),
+    line("Reviewer back to Fixer", ({ from, to }) => from === "reviewer" && to === "fixer"),
+    line("To a human", ({ to }) => to === "human"),
+  ].join("\n");
+}
+
+function lessonSection({ lessons, results }: ReportInput): string {
+  const used = results.reduce((sum, { lessonsUsed = 0 }) => sum + lessonsUsed, 0);
+  return [
+    "## What the crew learned",
+    "",
+    ...(lessons.length > 0
+      ? lessons.map(({ pr, text }) => `- From #${pr}: ${escapeMarkdown(text)}`)
+      : ["- Nothing new."]),
+    `- Earlier lessons used: ${used}`,
+  ].join("\n");
 }
 
 function nightSection({ counts, startedAt, finishedAt, budgets }: ReportInput): string {

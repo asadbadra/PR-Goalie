@@ -5,12 +5,14 @@ import type { SonarHotspot, SonarIssue } from "../tools/sonar.js";
 import { evidenceComment } from "./comment.js";
 import { type CrewContext, describeChecks, runAllChecks } from "./crew-context.js";
 import { decide } from "./decide.js";
+import { learnFrom } from "./learn.js";
 import { repairPr } from "./repair.js";
 import {
   isDecided,
   type PrRecord,
   type PrSteps,
   type PublishRecord,
+  ranWithoutModel,
   RepairStopped,
   type SonarRecord,
   type StepName,
@@ -116,6 +118,7 @@ export function createSteps(context: CrewContext): PrSteps {
         result: repair ? (repair.loop?.status ?? "not-repaired") : "not-needed",
         cause: repair?.diagnosis.cause,
         approved: repair?.review?.approve,
+        without_model: (repair && ranWithoutModel(repair)) || undefined,
         reason: repair?.stopped ?? repair?.loop?.reason,
       }),
     ),
@@ -136,7 +139,7 @@ export function createSteps(context: CrewContext): PrSteps {
     verdict: logged(
       "verdict",
       async (record) => {
-        const { pr, startedAt } = record;
+        const { pr, startedAt, repair } = record;
         const created = Date.parse(context.pullRequest(pr.pr).createdAt);
         const decision = decide(record, {
           baseline: context.main().baseline,
@@ -145,6 +148,7 @@ export function createSteps(context: CrewContext): PrSteps {
         const comment = redact(evidenceComment(record, decision, context.notice));
         await github.upsertComment(repo, pr.pr, "verdict", comment);
         await github.setVerdictLabel(repo, pr.pr, decision.verdict);
+        await learnFrom(record, context);
         return {
           pr: pr.pr,
           verdict: decision.verdict,
@@ -152,6 +156,14 @@ export function createSteps(context: CrewContext): PrSteps {
           checks: decision.checks,
           startedAt,
           finishedAt: new Date().toISOString(),
+          ...(repair && {
+            handoffs: repair.handoffs.map((handoff) => ({
+              ...handoff,
+              reason: redact(handoff.reason),
+            })),
+            lessonsUsed: repair.lessonsUsed,
+            withoutModel: ranWithoutModel(repair),
+          }),
         };
       },
       ({ verdict, reason }) => ({ result: verdict, reason }),

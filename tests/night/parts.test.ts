@@ -112,7 +112,7 @@ describe("parseSettings", () => {
       hours: 6,
       tirion: "real",
       projectKey: "key",
-      limits: { tirionRunsPerHour: 4, tirionRunsPerNight: 20, modelCalls: 400 },
+      limits: { tirionRunsPerHour: 4, tirionRunsPerNight: 20, modelCalls: 1500 },
     });
   });
 

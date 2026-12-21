@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { diagnose } from "../../src/agents/diagnoser.js";
 import { getModel } from "../../src/agents/model.js";
-import { redPr } from "./fixtures.js";
+import { goodDiagnosis, redPr } from "./fixtures.js";
 
 const env = { OMEGA_MODEL: "anthropic:claude-sonnet-5-5", ANTHROPIC_API_KEY: "s3cret" };
 
@@ -16,7 +16,31 @@ it("names what is missing from a setting that cannot work", () => {
   );
 });
 
-it("offers the model no tools, not even the vendor's own, and stops at the call budget", async () => {
+it("waits and tries again when the vendor limits the rate, counting one call", async () => {
+  let requests = 0;
+  const model = getModel({
+    env,
+    retryDelayMs: 1,
+    fetch: async () => {
+      requests += 1;
+      if (requests < 6) return Response.json({ error: { message: "slow down" } }, { status: 429 });
+      return Response.json({
+        id: "m",
+        type: "message",
+        role: "assistant",
+        model: "claude",
+        content: [{ type: "text", text: JSON.stringify(goodDiagnosis) }],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 1, output_tokens: 1 },
+      });
+    },
+  });
+  expect(await diagnose(redPr, model)).toMatchObject({ usedModel: true });
+  expect(requests).toBe(6);
+  expect(model?.calls).toBe(1);
+});
+
+it("offers the model none of the vendor's own tools, and stops at the call budget", async () => {
   const bodies: string[] = [];
   const model = getModel({
     env,

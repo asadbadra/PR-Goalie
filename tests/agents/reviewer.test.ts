@@ -17,6 +17,7 @@ describe("review", () => {
     expect(await review(repairedPr, answers({ ...veto, concerns: ["It hides the bug."] }))).toEqual({
       ...veto,
       concerns: ["It hides the bug."],
+      requested: "human",
       usedModel: true,
     });
     expect((await review(repairedPr, answers(veto))).concerns).toEqual([

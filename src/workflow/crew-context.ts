@@ -1,4 +1,5 @@
-import type { createCrew, Handoff } from "../agents/crew.js";
+import type { createCrew } from "../agents/crew.js";
+import type { LessonBook } from "../agents/lessons.js";
 import { runChecks } from "../checker/run-checks.js";
 import type { LogFields, RunLog } from "../log/run-log.js";
 import type { GitHub, OpenPr } from "../tools/github.js";
@@ -6,7 +7,7 @@ import type { Push } from "../tools/guards.js";
 import type { Redact } from "../tools/redact.js";
 import type { SonarClient } from "../tools/sonar.js";
 import type { TirionResult } from "../tools/tirion.js";
-import type { RanCheck, RepoProfile } from "../types.js";
+import type { Handoff, RanCheck, RepoProfile } from "../types.js";
 
 export type RunTirion = (task: string, checkout: string) => Promise<TirionResult>;
 export type StepLog = Pick<RunLog, "event">;
@@ -35,6 +36,11 @@ export interface CrewContext {
   pullRequest: (pr: number) => OpenPr;
   /** Tirion for one PR. It throws `RepairStopped` when it may not run. */
   tirionFor: (pr: number) => RunTirion;
+  /** Why no Tirion run may start now, or undefined when one may. */
+  repairObstacle: () => string | undefined;
+  /** Without a model nothing is investigated, sent back or remembered. */
+  hasModel: boolean;
+  lessons: LessonBook;
   crew: Pick<ReturnType<typeof createCrew>, "diagnose" | "review">;
   github: GitHub;
   sonar: SonarClient;
@@ -63,6 +69,6 @@ export function describeChecks(checks: RanCheck[]): LogFields {
   };
 }
 
-export function logHandoff(log: StepLog, { pr, from, to, reason }: Handoff): void {
-  log.event({ pr, step: "handoff", from, to, reason });
+export function logHandoff(log: StepLog, { pr, from, to, reason, overruled }: Handoff): void {
+  log.event({ pr, step: "handoff", from, to, reason, overruled });
 }
