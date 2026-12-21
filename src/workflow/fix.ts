@@ -63,7 +63,9 @@ interface FileChange {
   removed: number;
 }
 
-const TEST_FILE = /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.[^/]+$/;
+const TEST_FOLDER = /(?:^|\/)(?:tests?|__tests__)\//;
+const TEST_NAME = /\.(?:test|spec)\.[^/]+$/;
+const isTestFile = (path: string) => TEST_FOLDER.test(path) || TEST_NAME.test(path);
 
 /**
  * Has Tirion repair the crew's branch of a PR, checking its work after every attempt. It starts over
@@ -172,12 +174,12 @@ async function measure(
     );
   }
   const names = files.map(({ name }) => name);
-  const tests = files.filter(({ name }) => TEST_FILE.test(name));
+  const tests = files.filter(({ name }) => isTestFile(name));
   return {
     filesChanged: names,
     linesAdded: sum(files.map(({ added }) => added)),
     linesRemoved: sum(files.map(({ removed }) => removed)),
-    testFilesDeleted: deleted.filter((name) => TEST_FILE.test(name)),
+    testFilesDeleted: deleted.filter(isTestFile),
     testLinesAdded: sum(tests.map(({ added }) => added)),
     testLinesRemoved: sum(tests.map(({ removed }) => removed)),
     protectedPathsTouched: names.filter((name) =>
