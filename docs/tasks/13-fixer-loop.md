@@ -1,7 +1,6 @@
 # Task 13: Fixer loop
 
 Branch: `feat/fixer-loop`
-Base: `feat/tirion-worker`
 
 Read `docs/context.md` and `docs/workflow.md` first.
 
