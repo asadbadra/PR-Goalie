@@ -1,43 +1,46 @@
-import type { CheckResult, RepoProfile } from "../types.js";
+import type { CheckResult, RanCheck, RepoProfile } from "../types.js";
 import { runCommand } from "./run-command.js";
 
 export interface CheckResults {
-  install: CheckResult;
+  install: RanCheck;
   /** In the profile's order. Empty when the install did not pass. */
-  checks: CheckResult[];
+  checks: RanCheck[];
 }
 
 export interface RunChecksOptions {
   /** Called after each command finishes, before the next one starts. */
-  onResult?: (result: CheckResult) => void | Promise<void>;
+  onResult?: (result: RanCheck) => void | Promise<void>;
   /** The profile sets no time limit for the install. Default 900. */
   installTimeoutSec?: number;
 }
+
+export const INSTALL_TIMEOUT_SEC = 900;
 
 /** Installs the repository, then runs every check, even after one fails. */
 export async function runChecks(
   repoPath: string,
   profile: RepoProfile,
-  { onResult, installTimeoutSec = 900 }: RunChecksOptions = {},
+  { onResult, installTimeoutSec = INSTALL_TIMEOUT_SEC }: RunChecksOptions = {},
 ): Promise<CheckResults> {
-  async function run(name: string, command: string, timeoutSec: number): Promise<CheckResult> {
+  async function run(name: string, command: string, timeoutSec: number): Promise<RanCheck> {
     const { status, durationSec, outputTail } = await runCommand(command, repoPath, timeoutSec);
-    const result = { name, status, durationSec, outputTail };
+    const result = { name, command, status, durationSec, outputTail };
     await onResult?.(result);
     return result;
   }
 
-  const install: CheckResult =
+  const install: RanCheck =
     profile.install.trim() === ""
       ? {
           name: "install",
+          command: "",
           status: "pass",
           durationSec: 0,
           outputTail: "Install step skipped: there is nothing to install.",
         }
       : await run("install", profile.install, installTimeoutSec);
 
-  const checks: CheckResult[] = [];
+  const checks: RanCheck[] = [];
   if (install.status === "pass") {
     for (const { name, command, timeoutSec } of profile.checks) {
       checks.push(await run(name, command, timeoutSec));
@@ -47,6 +50,7 @@ export async function runChecks(
 }
 
 /** True only when the install and every check passed. */
-export function allPassed({ install, checks }: CheckResults): boolean {
+export function allPassed(results: { install: CheckResult; checks: CheckResult[] }): boolean {
+  const { install, checks } = results;
   return [install, ...checks].every(({ status }) => status === "pass");
 }

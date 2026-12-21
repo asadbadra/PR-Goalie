@@ -58,6 +58,12 @@ describe("openRunLog", () => {
     expect(text()).toBe(`${stamp} started queued=1\n`);
   });
 
+  it("stamps lines in UTC when asked to, whatever the local zone", async () => {
+    const log = openRunLog(DATE, await makeRepo(), { utc: true });
+    log.started({ queued: 1 });
+    expect(readFileSync(log.path, "utf8")).toBe("2026-12-21T17:44:07+00:00 started queued=1\n");
+  });
+
   it.each([
     ["two words", '"two words"'],
     ["a\r\nb\nc", '"a b c"'],

@@ -6,11 +6,16 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NightQueue, type PrRef } from "../../src/state/queue.js";
-import type { CheckResult } from "../../src/types.js";
-import { runNight } from "../../src/workflow/night.js";
-import { type PrWorkflowDeps, runPr, todaysRunDir } from "../../src/workflow/pr-workflow.js";
+import type { RanCheck } from "../../src/types.js";
+import {
+  interruptedStep,
+  type PrWorkflowDeps,
+  runPr,
+  todaysRunDir,
+} from "../../src/workflow/pr-workflow.js";
 import { loadResults, saveResult } from "../../src/workflow/results.js";
 import type { PrSteps } from "../../src/workflow/steps.js";
+import { workQueue } from "../../src/workflow/work-queue.js";
 
 const nightProcess = fileURLToPath(new URL("../fixtures/night-process.mjs", import.meta.url));
 
@@ -28,27 +33,45 @@ afterEach(() => {
 
 const ref = (pr: number, headSha = `head-${pr}`): PrRef => ({ pr, headSha, mainSha: "main-1" });
 
-const result = (name: string, status: CheckResult["status"] = "pass"): CheckResult => ({
+const result = (name: string, status: RanCheck["status"] = "pass"): RanCheck => ({
   name,
+  command: `run ${name}`,
   status,
   durationSec: 1,
   outputTail: `${name} output`,
 });
 
-/** Stub steps that note each call, with the real verdict. */
+const nothing = () => Promise.resolve(null);
+
+/** Stub steps. Sync and check note each call, and the verdict depends on the checks alone. */
 function deps(steps: Partial<PrSteps> = {}): PrWorkflowDeps {
   return {
     stateDir: join(dir, "state"),
     runDir: join(dir, "run"),
     steps: {
       sync: ({ pr }) => {
-        calls.push(`sync ${pr}`);
-        return Promise.resolve({ status: "synced" });
+        calls.push(`sync ${pr.pr}`);
+        const branch = `nightshift/pr-${pr.pr}`;
+        return Promise.resolve({ status: "merged", branch, sha: "s", emptyAgainstMain: false });
       },
       check: ({ pr }) => {
-        calls.push(`check ${pr}`);
+        calls.push(`check ${pr.pr}`);
         return Promise.resolve([result("lint"), result("test")]);
       },
+      publish: nothing,
+      sonar: nothing,
+      repair: nothing,
+      republish: nothing,
+      resonar: nothing,
+      verdict: ({ pr, check, startedAt }) =>
+        Promise.resolve({
+          pr: pr.pr,
+          verdict: check.every(({ status }) => status === "pass") ? "ready" : "needs-human",
+          reason: "stub",
+          checks: check,
+          startedAt,
+          finishedAt: new Date().toISOString(),
+        }),
       ...steps,
     },
   };
@@ -78,20 +101,51 @@ describe("runPr", () => {
     expect(existsSync(checkpointFile(7))).toBe(false);
   });
 
-  it("names the failed checks when a human is needed", async () => {
-    const check = () =>
-      Promise.resolve([result("lint"), result("test", "fail"), result("build", "timeout")]);
-
-    expect(await runPr(ref(7), deps({ check }))).toMatchObject({
-      verdict: "needs-human",
-      reason: "Failed checks: test (fail), build (timeout).",
+  it("hands everything the earlier steps returned to the verdict, long output included", async () => {
+    const checks = Array.from({ length: 6 }, (_, index) => ({
+      ...result(`check-${index}`),
+      outputTail: `${index}`.repeat(8_000),
+    }));
+    const sonar = { gate: { status: "none" as const, failedConditions: [] }, issues: [] };
+    let seen: unknown;
+    const { steps } = deps();
+    await runPr(
+      ref(7),
+      deps({
+        check: () => Promise.resolve(checks),
+        publish: () => Promise.resolve({ sha: "s", repairPr: 31 }),
+        sonar: ({ publish }) => {
+          expect(publish).toEqual({ sha: "s", repairPr: 31 });
+          return Promise.resolve(sonar);
+        },
+        verdict: (record) => {
+          seen = record;
+          return steps.verdict(record);
+        },
+      }),
+    );
+    expect(seen).toMatchObject({
+      pr: ref(7),
+      sync: { status: "merged" },
+      check: checks,
+      publish: { repairPr: 31 },
+      sonar,
+      repair: null,
     });
   });
 
-  it("does not call a PR ready when no checks ran, as with the default steps", async () => {
-    const outcome = await runPr(ref(7), { ...deps(), steps: undefined });
+  it("does not save the result of a step that was running when the program had to stop", async () => {
+    const stop = new AbortController();
+    const check = () => {
+      stop.abort();
+      return Promise.resolve([result("test", "fail")]);
+    };
+    await expect(runPr(ref(7), { ...deps({ check }), stop: stop.signal })).rejects.toThrow("stopping");
 
-    expect(outcome).toMatchObject({ verdict: "needs-human", reason: "No checks were run." });
+    expect(await interruptedStep(ref(7), join(dir, "state"))).toBe("check");
+    expect(await interruptedStep(ref(7, "head-new"), join(dir, "state"))).toBeUndefined();
+    expect(await runPr(ref(7), deps())).toMatchObject({ verdict: "ready" });
+    expect(calls).toEqual(["sync 7", "check 7"]);
   });
 
   it("keeps one result for a PR that is run twice", async () => {
@@ -149,17 +203,40 @@ describe("runPr", () => {
   });
 });
 
-describe("runNight", () => {
+describe("workQueue", () => {
   it("marks a PR whose step throws as failed, and finishes the others", async () => {
     const queue = await queueOf(ref(1), ref(2), ref(3));
     const check: PrSteps["check"] = ({ pr }) =>
-      pr === 2 ? Promise.reject(new Error("check blew up")) : Promise.resolve([result("test")]);
+      pr.pr === 2 ? Promise.reject(new Error("check blew up")) : Promise.resolve([result("test")]);
+    const settled: string[] = [];
 
-    await runNight({ ...deps({ check }), queue });
+    await workQueue({
+      ...deps({ check }),
+      queue,
+      onSettled: async ({ pr }, error) => void settled.push(`${pr} ${error ? "failed" : "done"}`),
+    });
+    expect(settled).toEqual(["1 done", "2 failed", "3 done"]);
 
     expect(queue.entries.map(({ status }) => status)).toEqual(["done", "failed", "done"]);
     expect(queue.entries[1]?.error).toContain("check blew up");
     expect((await savedResults()).map(({ pr }) => pr)).toEqual([1, 3]);
+  });
+
+  it("leaves the rest waiting when no more may start", async () => {
+    const queue = await queueOf(ref(1), ref(2));
+    await workQueue({ ...deps(), queue, mayStart: () => calls.length === 0 });
+    expect(queue.entries.map(({ status }) => status)).toEqual(["done", "pending"]);
+  });
+
+  it("leaves a PR in progress when the program has to stop", async () => {
+    const queue = await queueOf(ref(1), ref(2));
+    const stop = new AbortController();
+    const check = () => {
+      stop.abort();
+      return Promise.reject(new Error("killed"));
+    };
+    await workQueue({ ...deps({ check }), queue, stop: stop.signal });
+    expect(queue.entries.map(({ status }) => status)).toEqual(["in_progress", "pending"]);
   });
 });
 

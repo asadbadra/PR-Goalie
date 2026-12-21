@@ -1,0 +1,94 @@
+import type { TirionResult } from "../tools/tirion.js";
+import type { RunTirion, StepLog } from "../workflow/crew-context.js";
+import { RepairStopped } from "../workflow/steps.js";
+import type { Limits, TirionMode } from "./settings.js";
+import type { NightState } from "./state.js";
+
+export interface TirionGateOptions {
+  mode: TirionMode;
+  state: NightState;
+  limits: Limits;
+  log: StepLog;
+  now: () => number;
+  /** The real Tirion. */
+  run: RunTirion;
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+const PAUSE_MS = 30 * 60 * 1000;
+
+// Whole phrases: a failed repair of a login page also talks about logging in.
+const USAGE_LIMIT =
+  /usage limit|rate limit|limit reached|quota exceeded|out of credit|credit balance|too many requests/i;
+const SIGN_IN =
+  /not (?:signed|logged) in|(?:please|must|need to) (?:sign|log) ?in|sign-?in (?:required|expired)|session expired|authentication (?:failed|required|error)|invalid api key/i;
+
+/** Tirion's own account is what stopped the run, so the next one would end the same way. */
+export function isAccountProblem({ status, summary }: TirionResult): boolean {
+  return status === "failed" && (USAGE_LIMIT.test(summary) || SIGN_IN.test(summary));
+}
+
+const fakeTirion: RunTirion = () =>
+  Promise.resolve({
+    status: "failed",
+    summary: "Stand-in for Tirion: no change was made.",
+    exitCode: 1,
+    durationSec: 0,
+    resultFile: "none",
+  });
+
+/** The one door to Tirion. It keeps the budgets, and holds repairs back while Tirion's account cannot be used. */
+export function createTirionGate(options: TirionGateOptions): (pr: number) => RunTirion {
+  const { mode, state, limits, log, now } = options;
+  const run = mode === "fake" ? fakeTirion : options.run;
+
+  function findObstacle(): string | undefined {
+    if (mode === "off") return "repairs are switched off";
+    if (now() >= state.deadline) return "the night ended before the repair";
+    if (now() < state.pausedUntil) return "repairs are paused: Tirion's account cannot be used now";
+    const isUsedUp =
+      state.tirionRuns >= limits.tirionRunsPerNight ||
+      state.tirionRunsSince(now() - HOUR_MS) >= limits.tirionRunsPerHour;
+    return isUsedUp ? "repair budget used" : undefined;
+  }
+
+  return (pr) => async (task, checkout) => {
+    const obstacle = findObstacle();
+    if (obstacle !== undefined) {
+      log.event({ pr, step: "tirion", result: "not-started", reason: obstacle });
+      throw new RepairStopped(obstacle);
+    }
+    if (state.pausedUntil > 0) {
+      await state.pauseUntil(undefined);
+      log.event({ pr, step: "repairs-resumed" });
+    }
+
+    // Counted before it starts, so that a kill cannot give the run back.
+    await state.addTirionRun(now());
+    log.event({
+      pr,
+      step: "budget",
+      tirion_runs: state.tirionRuns,
+      limit: limits.tirionRunsPerNight,
+      last_hour: state.tirionRunsSince(now() - HOUR_MS),
+      hour_limit: limits.tirionRunsPerHour,
+    });
+    const result = await run(task, checkout);
+    log.event({
+      pr,
+      step: "tirion",
+      mode,
+      result: result.status,
+      duration_sec: Math.round(result.durationSec),
+      summary: result.summary.slice(0, 300),
+    });
+
+    if (isAccountProblem(result)) {
+      const until = now() + PAUSE_MS;
+      await state.pauseUntil(until);
+      log.event({ pr, step: "repairs-paused", until: new Date(until).toISOString() });
+      throw new RepairStopped("Tirion's account reached its limit or is signed out");
+    }
+    return result;
+  };
+}

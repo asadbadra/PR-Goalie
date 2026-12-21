@@ -38,6 +38,7 @@ describe("listOpenPrs", () => {
       headRefName,
       headRefOid: `sha${number}`,
       baseRefName: "main",
+      createdAt: "2026-12-01T00:00:00Z",
     });
     const { github } = setup({
       "pr list --repo owner/name --state open": [
@@ -47,13 +48,21 @@ describe("listOpenPrs", () => {
       ],
     });
     expect(await github.listOpenPrs(REPO)).toEqual([
-      { number: 1, title: "PR 1", headBranch: "feat/a", headSha: "sha1", baseBranch: "main" },
+      {
+        number: 1,
+        title: "PR 1",
+        headBranch: "feat/a",
+        headSha: "sha1",
+        baseBranch: "main",
+        createdAt: "2026-12-01T00:00:00Z",
+      },
       {
         number: 3,
         title: "PR 3",
         headBranch: "fix/nightshift/b",
         headSha: "sha3",
         baseBranch: "main",
+        createdAt: "2026-12-01T00:00:00Z",
       },
     ]);
   });

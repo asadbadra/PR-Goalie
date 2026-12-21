@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SonarIssue } from "../../src/tools/sonar.js";
 import type { TirionStatus } from "../../src/tools/tirion.js";
 import { repairLoop, type RepairOptions } from "../../src/workflow/fix.js";
-import { type RanCheck, repairTask } from "../../src/workflow/repair-task.js";
+import type { RanCheck } from "../../src/types.js";
+import { repairTask } from "../../src/workflow/repair-task.js";
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 

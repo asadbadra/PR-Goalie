@@ -1,10 +1,5 @@
 import type { SonarIssue } from "../tools/sonar.js";
-import type { CheckResult } from "../types.js";
-
-/** A check's result with the command that gave it, so that Tirion can run it too. */
-export interface RanCheck extends CheckResult {
-  command: string;
-}
+import type { RanCheck } from "../types.js";
 
 export interface RepairTaskInput {
   failures: readonly RanCheck[];
@@ -58,7 +53,7 @@ function describeIssues(issues: readonly SonarIssue[]): string[] {
 }
 
 /** Longer than any run of backticks in the text, so the text cannot close its own block. */
-function fenceFor(text: string): string {
+export function fenceFor(text: string): string {
   const runs = text.match(/`+/g) ?? [];
   return "`".repeat(Math.max(3, ...runs.map((run) => run.length + 1)));
 }

@@ -99,6 +99,11 @@ function killTree(root: number): void {
   descendants.forEach(kill);
 }
 
+/** Stops everything this program has started, for when it has to exit in the middle of its work. */
+export function stopChildren(): void {
+  listDescendants(process.pid).forEach(kill);
+}
+
 function listDescendants(root: number): number[] {
   const { stdout } = spawnSync("/bin/ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" });
   const children = new Map<number, number[]>();

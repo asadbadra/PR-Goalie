@@ -1,0 +1,197 @@
+import type { LogFields } from "../log/run-log.js";
+import { cleanText } from "../tools/clean-text.js";
+import { git } from "../tools/git.js";
+import type { SonarHotspot, SonarIssue } from "../tools/sonar.js";
+import { evidenceComment } from "./comment.js";
+import { type CrewContext, describeChecks, runAllChecks } from "./crew-context.js";
+import { decide } from "./decide.js";
+import { repairPr } from "./repair.js";
+import {
+  isDecided,
+  type PrRecord,
+  type PrSteps,
+  type PublishRecord,
+  RepairStopped,
+  type SonarRecord,
+  type StepName,
+} from "./steps.js";
+import { removeLocks, startBranch, syncPr } from "./sync.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_ISSUES = 100;
+
+/** The real steps for one PR. Each logs one line when it is done. */
+export function createSteps(context: CrewContext): PrSteps {
+  const { checkout, github, log, redact, repo } = context;
+
+  function logged<Value>(
+    step: StepName,
+    body: (record: PrRecord) => Promise<Value>,
+    describe: (value: Value) => LogFields,
+  ): (record: PrRecord) => Promise<Value> {
+    return async (record) => {
+      const from = performance.now();
+      const value = await body(record);
+      const seconds = Math.round((performance.now() - from) / 1000);
+      log.event({ pr: record.pr.pr, step, ...describe(value), duration_sec: seconds });
+      return value;
+    };
+  }
+
+  async function publish({ pr, sync }: PrRecord, sha: string): Promise<PublishRecord> {
+    const { branch } = sync;
+    await context.push({ repo, branch, sha, checkout });
+    const title = redact(cleanText(context.pullRequest(pr.pr).title));
+    const number = await github.openOrUpdateRepairPr(repo, {
+      branch,
+      base: context.main().branch,
+      title: `[nightshift] PR ${pr.pr}: ${title}`.slice(0, 256),
+      body: [
+        `The PR Goalie crew's working copy of #${pr.pr}, with main merged in and any repair on top.`,
+        "It is here so that SonarQube analyses the result. The crew never merges it.",
+        "Do not commit to this branch: the crew replaces it.",
+      ].join("\n\n"),
+    });
+    return { sha, repairPr: number };
+  }
+
+  return {
+    sync: logged(
+      "sync",
+      async ({ pr }) => {
+        try {
+          const { status, branch, emptyAgainstMain } = await syncPr({
+            repoUrl: context.repoUrl,
+            workdir: checkout,
+            pr: pr.pr,
+            headSha: pr.headSha,
+            mainBranch: context.main().branch,
+            author: context.author,
+            runTirion: context.tirionFor(pr.pr),
+          });
+          const sha = await git(checkout, ["rev-parse", "HEAD"]);
+          return { status, branch, sha, emptyAgainstMain };
+        } catch (error) {
+          if (!(error instanceof RepairStopped)) throw error;
+          return {
+            status: "unresolved",
+            branch: `nightshift/pr-${pr.pr}`,
+            sha: pr.headSha,
+            emptyAgainstMain: false,
+            stopped: error.message,
+          };
+        }
+      },
+      ({ status, emptyAgainstMain, stopped }) => ({
+        result: status,
+        outdated: emptyAgainstMain || undefined,
+        reason: stopped,
+      }),
+    ),
+
+    check: logged(
+      "check",
+      async ({ sync }) => {
+        if (isDecided(sync)) return [];
+        await removeLocks(checkout);
+        await startBranch(checkout, sync.branch, sync.sha);
+        return runAllChecks(checkout, context.main().profile, redact);
+      },
+      describeChecks,
+    ),
+
+    publish: logged(
+      "publish",
+      async (record) =>
+        isDecided(record.sync) ? null : publish(record, record.sync.sha),
+      describePublished,
+    ),
+
+    sonar: logged("sonar", ({ pr, publish }) => readSonar(context, pr.pr, publish), describeSonar),
+
+    repair: logged(
+      "repair",
+      (record) => repairPr(record, context),
+      (repair) => ({
+        result: repair ? (repair.loop?.status ?? "not-repaired") : "not-needed",
+        cause: repair?.diagnosis.cause,
+        approved: repair?.review?.approve,
+        reason: repair?.stopped ?? repair?.loop?.reason,
+      }),
+    ),
+
+    republish: logged(
+      "republish",
+      async (record) =>
+        record.repair?.commit === undefined ? null : publish(record, record.repair.commit),
+      describePublished,
+    ),
+
+    resonar: logged(
+      "resonar",
+      ({ pr, republish }) => readSonar(context, pr.pr, republish),
+      describeSonar,
+    ),
+
+    verdict: logged(
+      "verdict",
+      async (record) => {
+        const { pr, startedAt } = record;
+        const created = Date.parse(context.pullRequest(pr.pr).createdAt);
+        const decision = decide(record, {
+          baseline: context.main().baseline,
+          prAgeDays: Math.max(0, Math.floor((Date.now() - created) / DAY_MS)) || 0,
+        });
+        const comment = redact(evidenceComment(record, decision, context.notice));
+        await github.upsertComment(repo, pr.pr, "verdict", comment);
+        await github.setVerdictLabel(repo, pr.pr, decision.verdict);
+        return {
+          pr: pr.pr,
+          verdict: decision.verdict,
+          reason: redact(decision.reason),
+          checks: decision.checks,
+          startedAt,
+          finishedAt: new Date().toISOString(),
+        };
+      },
+      ({ verdict, reason }) => ({ result: verdict, reason }),
+    ),
+  };
+}
+
+/** A result that cannot be read counts as "not analysed", so it cannot cost the PR its verdict. */
+async function readSonar(
+  { sonar, projectKey, log }: CrewContext,
+  pr: number,
+  published: PublishRecord | null,
+): Promise<SonarRecord | null> {
+  if (published === null) return null;
+  const { repairPr: number, sha } = published;
+  const notAnalysed: SonarRecord = { gate: { status: "timeout", failedConditions: [] }, issues: [] };
+  try {
+    const analysis = await sonar.waitForAnalysis(projectKey, number, sha);
+    if (analysis.status === "timeout") return notAnalysed;
+    const gate = await sonar.getGate(projectKey, number);
+    const issues = await sonar.getIssues(projectKey, number);
+    const hotspots = await sonar.getHotspots(projectKey, number);
+    const open = hotspots.filter(({ status }) => status === "TO_REVIEW").map(hotspotAsIssue);
+    return { gate, issues: [...issues, ...open].slice(0, MAX_ISSUES) };
+  } catch (error) {
+    log.event({ pr, step: "sonar-error", error: String(error) });
+    return notAnalysed;
+  }
+}
+
+function hotspotAsIssue({ rule, file, line, message }: SonarHotspot): SonarIssue {
+  return { rule, file, line, severity: "HOTSPOT", message: `Security hotspot: ${message}` };
+}
+
+function describePublished(published: PublishRecord | null): LogFields {
+  return published ? { result: "pushed", repair_pr: published.repairPr } : { result: "skipped" };
+}
+
+function describeSonar(sonar: SonarRecord | null): LogFields {
+  if (sonar === null) return { result: "skipped" };
+  const { status } = sonar.gate;
+  return { result: status === "timeout" ? "not-analysed" : status, issues: sonar.issues.length };
+}

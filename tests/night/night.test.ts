@@ -1,0 +1,430 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { functionModel, withCallBudget } from "@future-agi/omega-core/testing";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { type NightDeps, openNight } from "../../src/night/night.js";
+import type { Settings } from "../../src/night/settings.js";
+import type { SonarClient } from "../../src/tools/sonar.js";
+import type { TirionResult } from "../../src/tools/tirion.js";
+import type { PrResult } from "../../src/types.js";
+import { FakeTarget, REPO } from "./fake-target.js";
+
+vi.setConfig({ testTimeout: 60_000 });
+
+const MINUTE = 60_000;
+const CHECKS = `
+checks:
+  - { name: lint, command: "! grep -rE 'BAD|WORSE' src" }
+  - { name: docs, command: "test -f docs.md" }
+`;
+
+beforeEach(() => {
+  vi.stubEnv("GIT_CONFIG_GLOBAL", "/dev/null");
+  vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+  return () => vi.unstubAllEnvs();
+});
+
+const tirionResult = (status: TirionResult["status"], summary: string): TirionResult => ({
+  status,
+  summary,
+  exitCode: status === "succeeded" ? 0 : 1,
+  durationSec: 1,
+  resultFile: "none",
+});
+
+/** A target repository, and everything a night needs to run on it with a clock that only sleep moves. */
+function setup(mainFiles: Record<string, string> = { "docs.md": "docs\n" }) {
+  const target = new FakeTarget({ "nightshift.yml": CHECKS, "src/main.txt": "ok\n", ...mainFiles });
+  const clock = { now: Date.parse("2026-12-21T21:00:00Z") };
+  /** Runs in place of each wait of the watch, in turn. */
+  const duringSleep: (() => void)[] = [];
+  const tirionTasks: string[] = [];
+
+  const sonar: SonarClient = {
+    waitForAnalysis: async () => ({ status: "analysed", analysisDate: "today" }),
+    getGate: async () => ({ status: "passed", failedConditions: [] }),
+    getIssues: async () => [],
+    getHotspots: async () => [],
+  };
+  const deps = {
+    env: { SECRET_TOKEN: "hunter2-hunter2" } as Record<string, string | undefined>,
+    gh: target.gh,
+    sonar,
+    // Repairs what is BAD, and cannot do anything about what is WORSE.
+    runTirion: async (task: string, checkout: string) => {
+      tirionTasks.push(task);
+      const file = /src\/\S+\.txt/.exec(task)?.[0] ?? "";
+      const text = readFileSync(join(checkout, file), "utf8");
+      if (!text.includes("BAD")) return tirionResult("failed", "I could not repair it.");
+      writeFileSync(join(checkout, file), text.replace("BAD", "good"));
+      return tirionResult("succeeded", "Repaired.");
+    },
+    urlOf: () => target.url,
+    now: () => clock.now,
+    sleep: async (ms: number) => {
+      clock.now += ms;
+      duringSleep.shift()?.();
+    },
+    stateDir: join(target.dir, "state"),
+    runsDir: join(target.dir, "runs"),
+  } satisfies NightDeps;
+  const settings: Settings = {
+    repo: REPO,
+    workdir: join(target.dir, "work"),
+    hours: 0.5,
+    tirion: "real",
+    projectKey: "crew_target",
+    limits: { tirionRunsPerHour: 4, tirionRunsPerNight: 20, modelCalls: 400 },
+  };
+
+  const open = (changes: Partial<Settings> = {}, replaced: NightDeps = {}) =>
+    openNight({ ...settings, ...changes }, { ...deps, ...replaced });
+  const run = async (changes?: Partial<Settings>, replaced?: NightDeps) =>
+    (await open(changes, replaced)).run();
+  const runFile = (name: string, folder = "2026-12-21") =>
+    readFileSync(join(deps.runsDir, folder, name), "utf8");
+  const logLines = (pattern: RegExp) => runFile("night-shift.log").split("\n").filter((line) => pattern.test(line));
+  const results = () => JSON.parse(runFile("results.json")) as PrResult[];
+  const verdicts = () => Object.fromEntries(results().map(({ pr, verdict }) => [pr, verdict]));
+  const reasonOf = (pr: number) => results().find((result) => result.pr === pr)?.reason;
+  return {
+    target, clock, duringSleep, tirionTasks, sonar, deps, settings,
+    open, run, runFile, logLines, results, verdicts, reasonOf,
+  };
+}
+
+describe("a night", () => {
+  it("gives five different pull requests their verdict, comment, label and place in the report", async () => {
+    const night = setup({});
+    const { target } = night;
+    const docs = { "docs.md": "docs\n" };
+    target.openPr({ ...docs, "src/one.txt": "ok\n" });
+    target.openPr({ "src/two.txt": "two\n" });
+    target.openPr({ ...docs, "src/three.txt": "BAD\n" }, "Fixes #9 by @octocat");
+    target.openPr({ ...docs, "src/four.txt": "WORSE\n" });
+    target.openPr({ "src/five.txt": "ok\n" });
+    target.commit("main", { "src/two.txt": "two\n" });
+    const authorHeads = [1, 2, 3, 4, 5].map((pr) => target.sha(`pr/${pr}`));
+    const mainSha = target.sha("main");
+
+    await night.run();
+
+    expect(night.verdicts()).toEqual({
+      1: "ready", 2: "outdated", 3: "repaired", 4: "needs-human", 5: "ready",
+    });
+    expect(night.reasonOf(4)).toBe("the repair gave up after 3 attempts, still failing: lint");
+    expect(night.reasonOf(5)).toContain("also failing on main: docs");
+    for (const [pr, verdict] of Object.entries(night.verdicts())) {
+      const { labels, comments } = target.pr(Number(pr));
+      expect(labels).toEqual([`nightshift:${verdict}`]);
+      expect(comments).toHaveLength(1);
+      expect(comments[0]?.body).toContain(`**PR Goalie: ${verdict}**`);
+    }
+    expect(target.pr(4).comments[0]?.body).toContain("src/four.txt:WORSE");
+
+    // The repair is on the crew's branch, with the PR's text made harmless.
+    const repairPr = target.repairPrOf(3);
+    expect(repairPr).toMatchObject({
+      draft: true, base: "main", title: "[nightshift] PR 3: no. 9 by octocat",
+    });
+    expect(target.git(target.url, "show", "nightshift/pr-3:src/three.txt")).toBe("good");
+    expect(target.repairPrOf(2)).toBeUndefined();
+    // The authors' branches and main are as they were.
+    expect([1, 2, 3, 4, 5].map((pr) => target.sha(`pr/${pr}`))).toEqual(authorHeads);
+    expect(target.sha("main")).toBe(mainSha);
+
+    const report = night.runFile("report.md");
+    expect(report).toMatch(/^# PR Goalie report, night of 2026-12-21\n/);
+    expect(report).toContain("| ready | 2 | #1, #5 |");
+    expect(report).toContain("| needs-human | 1 | #4 |");
+    expect(report).toContain("- Tirion runs: 4 of 20 used");
+
+    expect(night.logLines(/ started queued=5$/)[0]).toMatch(/^\S+\+00:00 /);
+    expect(night.logLines(/pr=3 step=handoff from=diagnoser to=fixer/)).toHaveLength(1);
+    expect(night.logLines(/pr=5 step=handoff from=diagnoser to=human/)).toHaveLength(1);
+    expect(night.logLines(/step=tirion mode=real/)).toHaveLength(4);
+    expect(night.logLines(/step=budget tirion_runs=/)).toHaveLength(4);
+    for (const step of ["sync", "check", "publish", "sonar", "repair", "republish", "resonar", "verdict"]) {
+      expect(night.logLines(new RegExp(`pr=3 step=${step} `))).toHaveLength(1);
+    }
+    expect(night.logLines(/ finished /)).toHaveLength(1);
+    expect(JSON.parse(night.runFile("repairs/pr-3.json"))).toMatchObject({ status: "repaired" });
+  });
+
+  it("carries on at the sonar step after a kill, without touching finished pull requests", async () => {
+    const night = setup();
+    const { target, sonar } = night;
+    for (const name of ["one", "two", "three"]) target.openPr({ [`src/${name}.txt`]: "ok\n" });
+
+    // The first program never gets past waiting for the third PR's analysis.
+    const reached = new Promise<void>((resolve) => {
+      const hanging: SonarClient = {
+        ...sonar,
+        waitForAnalysis: (key, pr, sha) => {
+          if (pr !== target.repairPrOf(3)?.number) return sonar.waitForAnalysis(key, pr, sha);
+          resolve();
+          return new Promise(() => undefined);
+        },
+      };
+      void night.run({}, { sonar: hanging });
+    });
+    await reached;
+    const writesBefore = target.writes.length;
+
+    await night.run();
+
+    expect(night.verdicts()).toEqual({ 1: "ready", 2: "ready", 3: "ready" });
+    expect(night.logLines(/ resumed skipped=2 resuming_pr=3 resuming_step=sonar$/)).toHaveLength(1);
+    for (const pr of [1, 2, 3]) {
+      for (const step of ["sync", "publish", "sonar", "verdict"]) {
+        expect(night.logLines(new RegExp(`pr=${pr} step=${step} `))).toHaveLength(1);
+      }
+    }
+    const later = target.writes.slice(writesBefore).join("\n");
+    expect(later).toMatch(/issues\/3\/comments/);
+    expect(later).not.toMatch(/issues\/[12]\//);
+    expect(night.logLines(/main .*from before the restart/)).toHaveLength(1);
+  });
+
+  it("reads the gate again after a repair, and lets the second result decide", async () => {
+    const night = setup();
+    const { target, sonar } = night;
+    target.openPr({ "src/one.txt": "BAD\n" });
+    const analysed: string[] = [];
+    await night.run({}, {
+      sonar: {
+        ...sonar,
+        waitForAnalysis: async (key, pr, sha) => {
+          expect(sha).toBe(target.sha("nightshift/pr-1"));
+          analysed.push(sha);
+          return sonar.waitForAnalysis(key, pr, sha);
+        },
+        getGate: async () =>
+          analysed.length < 2
+            ? { status: "passed", failedConditions: [] }
+            : { status: "failed", failedConditions: [{ metric: "new_bugs", actual: "1", threshold: "0" }] },
+      },
+    });
+    expect(new Set(analysed).size).toBe(2);
+    expect(night.reasonOf(1)).toBe("the SonarQube gate failed: new_bugs is 1 (threshold 0)");
+  });
+
+  it.each<[string, () => Promise<never> | Promise<{ status: "timeout" }>]>([
+    ["times out", async () => ({ status: "timeout" })],
+    ["cannot be read", () => Promise.reject(new Error("status 500 hunter2-hunter2"))],
+  ])("never takes an analysis that %s for a pass", async (_name, waitForAnalysis) => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    await night.run({}, { sonar: { ...night.sonar, waitForAnalysis } });
+    expect(night.reasonOf(1)).toBe("the SonarQube result never arrived");
+    expect(night.target.pr(1).comments[0]?.body).toContain("SonarQube: not analysed.");
+    expect(night.runFile("night-shift.log")).not.toContain("hunter2");
+  });
+
+  it("has Tirion repair what SonarQube found, with the hotspots", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    let polls = 0;
+    await night.run({}, {
+      sonar: {
+        ...night.sonar,
+        waitForAnalysis: async () => {
+          polls += 1;
+          return { status: "analysed", analysisDate: "today" };
+        },
+        getGate: async () => ({ status: polls < 2 ? "failed" : "passed", failedConditions: [] }),
+        getHotspots: async () => [
+          { rule: "ts:S1", file: "src/one.txt", line: 1, message: "Risky", status: "TO_REVIEW" },
+        ],
+      },
+      runTirion: async (task, checkout) => {
+        expect(task).toContain("ts:S1 at src/one.txt:1: Security hotspot: Risky");
+        writeFileSync(join(checkout, "src/one.txt"), "safer\n");
+        return tirionResult("succeeded", "Done.");
+      },
+    });
+    expect(night.verdicts()).toEqual({ 1: "repaired" });
+  });
+
+  it("reports a pull request it cannot process, and goes on", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    night.target.openPr({ "src/two.txt": "ok\n" });
+    const gh: NightDeps["gh"] = (args, input) =>
+      args.includes(`repos/${REPO}/issues/1/comments?per_page=100`)
+        ? Promise.reject(new Error("HTTP 502"))
+        : night.target.gh(args, input);
+    await night.run({}, { gh });
+    expect(night.verdicts()).toEqual({ 1: "needs-human", 2: "ready" });
+    expect(night.reasonOf(1)).toContain("could not be processed");
+  });
+
+  it("does not call a pull request ready when there was nothing to check it with", async () => {
+    const night = setup({ "nightshift.yml": "checks: []\n" });
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    await night.run();
+    expect(night.reasonOf(1)).toBe("no checks were run");
+  });
+});
+
+describe("repairs", () => {
+  it("stop when the budget is used", async () => {
+    const night = setup();
+    for (const name of ["one", "two"]) night.target.openPr({ [`src/${name}.txt`]: "BAD\n" });
+    await night.run({ limits: { ...night.settings.limits, tirionRunsPerNight: 1 } });
+    expect(night.verdicts()).toEqual({ 1: "repaired", 2: "needs-human" });
+    expect(night.reasonOf(2)).toMatch(/^repair budget used; failing .*: lint$/);
+    expect(night.tirionTasks).toHaveLength(1);
+  });
+
+  it("pause for 30 minutes at Tirion's usage limit, and start again after it", async () => {
+    const night = setup();
+    const { target, clock, duringSleep } = night;
+    for (const name of ["one", "two", "three"]) target.openPr({ [`src/${name}.txt`]: "BAD\n" });
+    // Ten minutes later the pause still holds, and after thirty it is over.
+    duringSleep.push(
+      () => target.commit("pr/2", { "other.txt": "1\n" }),
+      () => undefined,
+      () => target.commit("pr/3", { "other.txt": "1\n" }),
+    );
+    const from = clock.now;
+    const runs: number[] = [];
+    await night.run({ hours: 1 }, {
+      runTirion: (task, checkout) => {
+        runs.push((clock.now - from) / MINUTE);
+        return runs.length === 1
+          ? Promise.resolve(tirionResult("failed", "You have hit your usage limit."))
+          : night.deps.runTirion(task, checkout);
+      },
+    });
+    expect(runs).toEqual([0, 30]);
+    expect(night.verdicts()).toEqual({ 1: "needs-human", 2: "needs-human", 3: "repaired" });
+    expect(night.reasonOf(1)).toContain("Tirion's account reached its limit");
+    expect(night.reasonOf(2)).toContain("repairs are paused");
+    expect(night.logLines(/step=repairs-paused until=2026-12-21T21:30:00.000Z/)).toHaveLength(1);
+    expect(night.logLines(/pr=3 step=repairs-resumed/)).toHaveLength(1);
+  });
+
+  it("are vetoed by the Reviewer, and model calls are counted across a restart", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "BAD\n" });
+    const budgets: (number | undefined)[] = [];
+    const answers = {
+      Diagnose: { cause: "pr-bug", summary: "Bad text.", repairable: true, advice: "Look at one." },
+      Review: { approve: false, concerns: ["It hides the bug."], explanation: "Text changed." },
+      Write: { summary: "A short night." },
+    };
+    const getModel: NightDeps["getModel"] = ({ maxModelCalls } = {}) => {
+      budgets.push(maxModelCalls);
+      const model = functionModel({
+        respond: ({ messages }) => {
+          const prompt = JSON.stringify(messages.at(-1)?.content);
+          const found = Object.entries(answers).find(([start]) => prompt.startsWith(`"${start}`));
+          return JSON.stringify(found?.[1]);
+        },
+      });
+      return withCallBudget(model, { maxCalls: maxModelCalls });
+    };
+    const night1 = await night.open({}, {
+      getModel,
+      sleep: () => night1.stop("SIGTERM"),
+    });
+    await night1.run();
+    expect(night.reasonOf(1)).toBe("the Reviewer vetoed the repair: It hides the bug.");
+    expect(night.tirionTasks[0]).toMatch(/^A first look .*Look at one\.\n/);
+    expect(night.logLines(/from=reviewer to=human/)).toHaveLength(1);
+    expect(night.logLines(/stopped by SIGTERM/)).toHaveLength(1);
+    expect(night.logLines(/ finished /)).toHaveLength(0);
+    expect(night.runFile("report.md")).toContain("- Model calls: 2 of 400 used");
+
+    await night.run({}, { getModel });
+    expect(budgets).toEqual([400, 398]);
+    expect(night.runFile("report.md")).toContain("A short night.");
+  });
+
+  it.each([
+    ["fake", "the repair gave up after 3 attempts"],
+    ["off", "repairs are switched off"],
+  ] as const)("are marked as a dry run with --tirion %s", async (tirion, reason) => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "BAD\n" });
+    await night.run({ tirion });
+    expect(night.tirionTasks).toEqual([]);
+    expect(night.reasonOf(1)).toContain(reason);
+    const notice = `DRY RUN (--tirion ${tirion})`;
+    expect(night.runFile("report.md").split("\n")[0]).toContain(notice);
+    expect(night.logLines(/note=/)[0]).toContain(notice);
+    expect(night.target.pr(1).comments[0]?.body).toContain(notice);
+
+    // A real night on the same date does the work, in a folder of its own.
+    await night.run();
+    expect(night.runFile("report.md", "2026-12-21-2")).toContain("| repaired | 1 | #1 |");
+  });
+
+  it("do not resolve a conflict once the budget is used", async () => {
+    const night = setup();
+    night.target.openPr({ "src/main.txt": "BAD\n" });
+    night.target.openPr({ "src/main.txt": "theirs\n" });
+    night.target.commit("main", { "src/main.txt": "ours\n" });
+    await night.run({ tirion: "off" });
+    expect(night.reasonOf(2)).toBe("repairs are switched off; conflicts with main are unresolved");
+    expect(night.target.repairPrOf(2)).toBeUndefined();
+  });
+});
+
+describe("watch mode", () => {
+  it("works on new commits, new pull requests and a new main, and on nothing else", async () => {
+    const night = setup();
+    const { target, duringSleep } = night;
+    target.openPr({ "src/one.txt": "ok\n" });
+    target.openPr({ "src/two.txt": "ok\n" });
+    const synced = () => night.logLines(/step=sync /).map((line) => Number(/pr=(\d+)/.exec(line)?.[1]));
+    const seen: number[][] = [];
+    duringSleep.push(
+      () => {
+        seen.push(synced());
+        target.commit("pr/2", { "src/two.txt": "BAD\n" });
+      },
+      () => seen.push(synced()),
+      () => {
+        seen.push(synced());
+        target.commit("main", { "src/new.txt": "ok\n" });
+      },
+      () => seen.push(synced()),
+    );
+    await night.run({ hours: 0.75 });
+    expect(seen).toEqual([[1, 2], [1, 2, 2], [1, 2, 2], [1, 2, 2, 1, 2]]);
+    expect(night.verdicts()).toEqual({ 1: "ready", 2: "repaired" });
+    expect(target.pr(2).comments).toHaveLength(1);
+    expect(night.logLines(/note="main \w+: checks pass"/)).toHaveLength(2);
+  });
+
+  it("works on the oldest pull requests only, with --max-prs", async () => {
+    const night = setup();
+    for (const name of ["one", "two", "three"]) night.target.openPr({ [`src/${name}.txt`]: "ok\n" });
+    await night.run({ maxPrs: 2 });
+    expect(night.verdicts()).toEqual({ 1: "ready", 2: "ready" });
+    expect(night.target.branches()).not.toContain("nightshift/pr-3");
+  });
+
+  it("goes on when looking for changes fails", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    let isDown = false;
+    night.duringSleep.push(() => void (isDown = true), () => void (isDown = false));
+    const gh: NightDeps["gh"] = (args, input) =>
+      isDown ? Promise.reject(new Error("offline")) : night.target.gh(args, input);
+    await night.run({}, { gh });
+    expect(night.logLines(/could not look for changes/)).toHaveLength(1);
+    expect(night.logLines(/ finished /)).toHaveLength(1);
+  });
+});
+
+it("does not start with model settings that cannot work", async () => {
+  const night = setup();
+  night.target.openPr({ "src/one.txt": "ok\n" });
+  await expect(night.open({}, { env: { OMEGA_MODEL: "anthropic:claude-sonnet-5-5" } })).rejects.toThrow(
+    "ANTHROPIC_API_KEY",
+  );
+  expect(night.target.writes).toEqual([]);
+});

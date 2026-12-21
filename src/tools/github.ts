@@ -12,6 +12,7 @@ export interface OpenPr {
   headBranch: string;
   headSha: string;
   baseBranch: string;
+  createdAt: string;
 }
 
 export interface RepairPr {
@@ -109,7 +110,7 @@ export function createGitHub(run: GhRunner = runGh): GitHub {
         const prs = asRecords(
           await readJson([
             ...["pr", "list", "--repo", repo, "--state", "open", "--limit", LIST_LIMIT],
-            ...["--json", "number,title,headRefName,headRefOid,baseRefName"],
+            ...["--json", "number,title,headRefName,headRefOid,baseRefName,createdAt"],
           ]),
         );
         return prs
@@ -119,6 +120,7 @@ export function createGitHub(run: GhRunner = runGh): GitHub {
             headBranch: textOf(pr, "headRefName"),
             headSha: textOf(pr, "headRefOid"),
             baseBranch: textOf(pr, "baseRefName"),
+            createdAt: textOf(pr, "createdAt"),
           }))
           .filter((pr) => !pr.headBranch.startsWith(CREW_BRANCH_PREFIX));
       }),
