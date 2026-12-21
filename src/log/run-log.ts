@@ -29,8 +29,17 @@ export interface RunLog {
 export const traceFilePath = (date: string, dir = RUNS_DIR): string =>
   join(dir, date, "trace.json");
 
+export interface RunLogOptions {
+  /** Times in UTC, written with the offset +00:00. Default: the local time and its offset. */
+  utc?: boolean;
+}
+
 /** Opens the log of the night `date` (YYYY-MM-DD), continuing the file if it exists. */
-export function openRunLog(date: string, dir = RUNS_DIR): RunLog {
+export function openRunLog(
+  date: string,
+  dir = RUNS_DIR,
+  { utc = false }: RunLogOptions = {},
+): RunLog {
   const folder = join(dir, date);
   const path = join(folder, "night-shift.log");
   mkdirSync(folder, { recursive: true });
@@ -38,7 +47,7 @@ export function openRunLog(date: string, dir = RUNS_DIR): RunLog {
 
   // Synchronous and flushed, so a kill loses at most the line being written.
   const write = (text: string): void =>
-    appendFileSync(path, `${timestamp(new Date())} ${text}\n`, { flush: true });
+    appendFileSync(path, `${timestamp(new Date(), utc)} ${text}\n`, { flush: true });
 
   return {
     path,
@@ -89,9 +98,9 @@ function formatValue(value: string): string {
   return line === "" || /[\s"=]/.test(line) ? JSON.stringify(line) : line;
 }
 
-/** ISO 8601 with the local offset, such as 2026-12-21T23:14:07+05:30. */
-function timestamp(date: Date): string {
-  const offsetMin = -date.getTimezoneOffset();
+/** ISO 8601 with the offset, such as 2026-12-21T23:14:07+05:30. */
+function timestamp(date: Date, utc: boolean): string {
+  const offsetMin = utc ? 0 : -date.getTimezoneOffset();
   const local = new Date(date.getTime() + offsetMin * 60_000).toISOString().slice(0, 19);
   const hours = pad(Math.trunc(Math.abs(offsetMin) / 60));
   const minutes = pad(Math.abs(offsetMin) % 60);

@@ -113,7 +113,7 @@ function conflictTask(files: readonly string[]): string {
 }
 
 /** Makes sure `workdir` is a clone of `repoUrl`, free of locks left by a killed git. */
-async function openClone(repoUrl: string, workdir: string): Promise<void> {
+export async function openClone(repoUrl: string, workdir: string): Promise<void> {
   const gitDir = join(workdir, ".git");
   if (!existsSync(gitDir)) {
     // Cloned next door and then renamed, so a kill cannot leave half a clone in place.
@@ -142,8 +142,12 @@ export async function removeLocks(workdir: string): Promise<void> {
   }
 }
 
-async function fetchCommits(workdir: string, pr: number, headSha: string): Promise<void> {
+export async function fetchBranches(workdir: string): Promise<void> {
   await git(workdir, ["fetch", "--quiet", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]);
+}
+
+async function fetchCommits(workdir: string, pr: number, headSha: string): Promise<void> {
+  await fetchBranches(workdir);
   if (!(await succeeds(workdir, ["cat-file", "-e", `${headSha}^{commit}`]))) {
     // A PR from a fork is on no branch here, but GitHub keeps its commits under this name.
     await git(workdir, ["fetch", "--quiet", "origin", `refs/pull/${pr}/head`]);

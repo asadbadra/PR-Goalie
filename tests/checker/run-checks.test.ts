@@ -25,6 +25,8 @@ describe("runChecks", () => {
     expect(install).toMatchObject({ name: "install", status: "pass" });
     expect(checks.map(summary)).toEqual(["lint pass", "test fail", "build pass"]);
     expect(checks[0]?.outputTail).toBe("ok");
+    expect(install.command).toBe("echo ok > installed");
+    expect(checks.map(({ command }) => command)).toEqual(["cat installed", "exit 1", "echo b"]);
     expect(seen).toEqual(["install pass", "lint pass", "test fail", "build pass"]);
   });
 

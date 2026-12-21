@@ -14,34 +14,32 @@ import { writeJsonAtomic } from "../state/atomic-file.js";
 import type { PrRef } from "../state/queue.js";
 import type { PrResult } from "../types.js";
 import { saveResult } from "./results.js";
-import { defaultSteps, type PrSteps, type VerdictInput } from "./steps.js";
-
-export type StepName = keyof PrSteps;
+import { type PrRecord, type PrSteps, STEP_NAMES, type StepName } from "./steps.js";
 
 export interface PrWorkflowDeps {
-  /** Step bodies that replace the defaults. */
-  steps?: Partial<PrSteps>;
+  steps: PrSteps;
   /** Where checkpoints are kept, under `checkpoints/`. Default `state`. */
   stateDir?: string;
   /** The night's folder, which gets `results.json`. Default `runs/<today>`. */
   runDir?: string;
+  /**
+   * Default 30 minutes for each step. A PR can only be resumed with the limits it was started with:
+   * Omega takes other limits for another workflow.
+   */
   timeoutsMs?: Partial<Record<StepName, number>>;
+  /** Once it fires, no step starts and the result of a running one is not saved. */
+  stop?: AbortSignal;
 }
 
-const MINUTE = 60_000;
-const DEFAULT_TIMEOUTS_MS: Record<StepName, number> = {
-  sync: 20 * MINUTE,
-  check: 30 * MINUTE,
-  verdict: MINUTE,
-};
+const DEFAULT_TIMEOUT_MS = 30 * 60_000;
 
 /**
- * Takes one PR through sync, check and verdict, and saves its result. After a kill, calling it again
+ * Takes one PR through all the steps, and saves its result. After a kill, calling it again
  * carries on from the last finished step. Throws when a step fails or runs out of time.
  */
-export async function runPr(ref: PrRef, deps: PrWorkflowDeps = {}): Promise<PrResult> {
+export async function runPr(ref: PrRef, deps: PrWorkflowDeps): Promise<PrResult> {
   const pr: PrRef = { pr: ref.pr, headSha: ref.headSha, mainSha: ref.mainSha };
-  const file = join(deps.stateDir ?? "state", "checkpoints", `pr-${pr.pr}.json`);
+  const file = checkpointFile(deps.stateDir, pr.pr);
   const { workflow, tools } = buildWorkflow(deps);
   const runner = new AgentWorkflowRunner({
     runtime: createOmega({ tools }).runtime,
@@ -67,6 +65,20 @@ export async function runPr(ref: PrRef, deps: PrWorkflowDeps = {}): Promise<PrRe
   return result;
 }
 
+/** The step at which `runPr` will take up this PR again, or undefined when it will start from the first. */
+export async function interruptedStep(
+  ref: PrRef,
+  stateDir?: string,
+): Promise<StepName | undefined> {
+  const checkpoint = await loadCheckpoint(checkpointFile(stateDir, ref.pr), ref);
+  // Not from its next steps: a step that failed or was stopped leaves that list empty.
+  return checkpoint && STEP_NAMES.find((name) => !checkpoint.completedNodeIds.includes(name));
+}
+
+function checkpointFile(stateDir = "state", pr: number): string {
+  return join(stateDir, "checkpoints", `pr-${pr}.json`);
+}
+
 /** `runs/<YYYY-MM-DD>`, by the local clock. */
 export function todaysRunDir(now = new Date()): string {
   const part = (value: number) => String(value).padStart(2, "0");
@@ -74,53 +86,48 @@ export function todaysRunDir(now = new Date()): string {
 }
 
 function buildWorkflow(deps: PrWorkflowDeps) {
-  const steps = { ...defaultSteps, ...deps.steps };
-  const timeouts = { ...DEFAULT_TIMEOUTS_MS, ...deps.timeoutsMs };
+  const { steps, stop, timeoutsMs = {} } = deps;
+  const refuseIfStopped = (name: StepName) => {
+    if (stop?.aborted) throw new Error(`The program is stopping, at the ${name} step.`);
+  };
 
-  // Each step hands everything known so far to the next one.
-  const sync = stepTool("sync", async ({ pr, startedAt }, signal) => ({
-    pr,
-    startedAt,
-    sync: await steps.sync(pr, signal),
-  }));
-  const check = stepTool("check", async ({ pr, startedAt, sync }, signal) => ({
-    pr,
-    startedAt,
-    sync,
-    checks: await steps.check(pr, signal),
-  }));
-  const verdict = stepTool("verdict", ({ pr, startedAt, sync, checks }, signal) =>
-    steps.verdict({ pr, startedAt, sync, checks }, signal),
+  const tools = STEP_NAMES.map((name) =>
+    stepTool(name, async (record, signal) => {
+      refuseIfStopped(name);
+      // Each step hands everything known so far to the next one.
+      const output =
+        name === "verdict"
+          ? await steps.verdict(record, signal)
+          : { ...record, [name]: await steps[name](record, signal) };
+      // Its commands may have been stopped with the program, which would make this a false result.
+      refuseIfStopped(name);
+      return output;
+    }),
   );
 
   const { workflow } = defineWorkflow({
     id: "pr-goalie-pr",
     name: "PR Goalie: one pull request",
-    steps: [
-      toolStep("sync", sync, { config: { timeoutMs: timeouts.sync } }),
-      toolStep("check", check, {
-        inputFrom: "nodes.sync.content",
-        config: { timeoutMs: timeouts.check },
+    steps: STEP_NAMES.map((name, index) =>
+      toolStep(name, tools[index]!, {
+        ...(index > 0 && { inputFrom: `nodes.${STEP_NAMES[index - 1]}.content` }),
+        config: { timeoutMs: timeoutsMs[name] ?? DEFAULT_TIMEOUT_MS },
       }),
-      toolStep("verdict", verdict, {
-        inputFrom: "nodes.check.content",
-        config: { timeoutMs: timeouts.verdict },
-      }),
-    ],
+    ),
   });
-  return { workflow, tools: [sync, check, verdict] };
+  return { workflow, tools };
 }
 
 function stepTool(
   name: StepName,
-  body: (input: VerdictInput, signal?: AbortSignal) => Promise<object>,
+  body: (record: PrRecord, signal?: AbortSignal) => Promise<object>,
 ): ToolDefinition {
   return {
     name,
     description: `The ${name} step of one pull request.`,
     inputSchema: { type: "object" },
     execute: async (input: JsonObject, context): Promise<JsonValue> =>
-      (await body(input as unknown as VerdictInput, context.signal)) as JsonValue,
+      (await body(input as unknown as PrRecord, context.signal)) as JsonValue,
   };
 }
 
@@ -135,7 +142,7 @@ async function loadCheckpoint(file: string, pr: PrRef): Promise<AgentWorkflowChe
   }
   try {
     const checkpoint = JSON.parse(text) as AgentWorkflowCheckpoint;
-    const saved = (checkpoint.state.input as unknown as VerdictInput).pr;
+    const saved = (checkpoint.state.input as unknown as PrRecord).pr;
     const same = saved.headSha === pr.headSha && saved.mainSha === pr.mainSha;
     return same ? checkpoint : undefined;
   } catch {

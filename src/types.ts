@@ -13,6 +13,11 @@ export interface CheckResult {
   outputTail: string;
 }
 
+/** A check's result with the command that gave it, so that whoever repairs it can run it too. */
+export interface RanCheck extends CheckResult {
+  command: string;
+}
+
 export interface PrResult {
   pr: number;
   verdict: "ready" | "repaired" | "needs-human" | "outdated";

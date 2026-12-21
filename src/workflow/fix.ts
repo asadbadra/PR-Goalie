@@ -1,7 +1,8 @@
 import { git, gitFiles, snapshot } from "../tools/git.js";
 import type { SonarIssue } from "../tools/sonar.js";
 import type { TirionResult, TirionStatus } from "../tools/tirion.js";
-import { type RanCheck, repairTask } from "./repair-task.js";
+import type { RanCheck } from "../types.js";
+import { repairTask } from "./repair-task.js";
 import { removeLocks, startBranch } from "./sync.js";
 
 export interface RepairOptions {
