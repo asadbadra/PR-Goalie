@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { createCrew } from "../agents/crew.js";
+import { openLessons } from "../agents/lessons.js";
 import { getModel } from "../agents/model.js";
 import { type ReportInput, writeReport } from "../agents/reporter.js";
 import { INSTALL_TIMEOUT_SEC } from "../checker/run-checks.js";
@@ -12,7 +13,7 @@ import { createPush, guardGh } from "../tools/guards.js";
 import { createRedactor, type Redact } from "../tools/redact.js";
 import { createSonarClient, type SonarClient } from "../tools/sonar.js";
 import { runTirion } from "../tools/tirion.js";
-import type { RepoProfile } from "../types.js";
+import type { PrResult, RepoProfile } from "../types.js";
 import { describeChecks, type MainState, type RunTirion } from "../workflow/crew-context.js";
 import { createSteps } from "../workflow/crew-steps.js";
 import { interruptedStep } from "../workflow/pr-workflow.js";
@@ -59,6 +60,8 @@ const NOTICES: Record<TirionMode, string | undefined> = {
   off: "DRY RUN (--tirion off): repairs were switched off.",
 };
 
+const NO_MODEL = "The agents ran without a model: plain rules took their place.";
+
 /** Prepares a night, or takes up the one that was interrupted. Bad settings make it throw here. */
 export async function openNight(settings: Settings, deps: NightDeps = {}): Promise<Night> {
   const { repo, workdir, limits } = settings;
@@ -96,6 +99,26 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     repo, repoUrl, stateDir, redact, checkout: join(workdir, "main"),
   };
   const crew = createCrew({ model });
+  const lessons = openLessons({
+    file: join(stateDir, "lessons.json"),
+    repo,
+    night: state.folder,
+    redact,
+  });
+  const tirion = createTirionGate({
+    mode: settings.tirion,
+    state,
+    limits,
+    log,
+    now,
+    run:
+      deps.runTirion ??
+      ((task, checkout) =>
+        runTirion(task, checkout, {
+          resultDir: join(runDir, "tirion"),
+          sessionFile: join(stateDir, "tirion-sessions.json"),
+        })),
+  });
 
   /** Runs one agent, and saves how many model calls it took. */
   async function counted<Value>(work: Promise<Value>): Promise<Value> {
@@ -130,22 +153,12 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
       if (found === undefined) throw new Error(`pull request ${pr} is not open`);
       return found;
     },
-    tirionFor: createTirionGate({
-      mode: settings.tirion,
-      state,
-      limits,
-      log,
-      now,
-      run:
-        deps.runTirion ??
-        ((task, checkout) =>
-          runTirion(task, checkout, {
-            resultDir: join(runDir, "tirion"),
-            sessionFile: join(stateDir, "tirion-sessions.json"),
-          })),
-    }),
+    tirionFor: tirion.tirionFor,
+    repairObstacle: tirion.findObstacle,
+    hasModel: model !== undefined,
+    lessons,
     crew: {
-      diagnose: (input) => counted(crew.diagnose(input)),
+      diagnose: (input, investigation) => counted(crew.diagnose(input, investigation)),
       review: (input) => counted(crew.review(input)),
     },
     github,
@@ -199,6 +212,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
       log.started({ queued: pending + in_progress });
     }
     log.note(notice ?? "Tirion is real: repairs are made");
+    if (model === undefined) log.note(NO_MODEL);
   }
 
   let settled = 0;
@@ -215,12 +229,24 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     if (settled % REPORT_EVERY === 0) await report();
   }
 
+  /** For the report's first lines, when a model was missing for the whole night or for some of it. */
+  function modelNotice(results: PrResult[]): string | undefined {
+    if (model === undefined) return NO_MODEL;
+    const without = results.filter(({ withoutModel }) => withoutModel).map(({ pr }) => `#${pr}`);
+    return without.length > 0
+      ? `The agents ran without a model for ${without.join(", ")}: plain rules took their place.`
+      : undefined;
+  }
+
   /** Never throws: a report that cannot be written must not end the night. */
   async function report({ useModel = true } = {}): Promise<void> {
     try {
+      const results = await loadResults(resultsFile);
       const input: ReportInput = {
         date: state.folder,
-        results: await loadResults(resultsFile),
+        results,
+        modelNotice: modelNotice(results),
+        lessons: await lessons.storedTonight().catch(() => []),
         counts: queue.counts(),
         startedAt: state.startedAt,
         finishedAt: new Date(now()).toISOString(),
@@ -304,7 +330,8 @@ function stepTimeouts({ checks }: RepoProfile): Partial<Record<StepName, number>
   return {
     sync: ms(tirionMin + spareMin),
     check: ms(checksMin + spareMin),
-    repair: ms(3 * (tirionMin + checksMin) + spareMin),
+    // Two repairs of three attempts each, the checks the Diagnoser runs again, and the agents' thinking.
+    repair: ms(6 * (tirionMin + checksMin) + checksMin + 2 * spareMin),
   };
 }
 

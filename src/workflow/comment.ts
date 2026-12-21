@@ -2,7 +2,7 @@ import { cleanText } from "../tools/clean-text.js";
 import type { RanCheck } from "../types.js";
 import type { Decision } from "./decide.js";
 import { fenceFor } from "./repair-task.js";
-import type { PrRecord } from "./steps.js";
+import type { PrRecord, RepairRecord } from "./steps.js";
 
 const MAX_OUTPUT_CHARS = 3_000;
 const MAX_OUTPUTS = 5;
@@ -31,11 +31,25 @@ export function evidenceComment(record: PrRecord, decision: Decision, notice?: s
     review && review.concerns.length > 0
       ? `Reviewer's concerns: ${inline(review.concerns.join("; "))}`
       : "",
+    record.repair ? crewSection(record.repair) : "",
     repairPr === undefined ? "" : `The crew's working copy is pull request no. ${repairPr}.`,
     ...failureOutputs(checks),
   ];
   // Over everything, so that no part can be forgotten.
   return cleanText(sections.filter((section) => section !== "").join("\n\n"));
+}
+
+/** Who had the pull request and why, in order, with what the Diagnoser looked at. */
+function crewSection({ diagnosis, handoffs }: RepairRecord): string {
+  const names = { diagnoser: "Diagnoser", reviewer: "Reviewer", fixer: "Fixer", human: "a human" };
+  const { evidence } = diagnosis;
+  const steps = handoffs.map(({ from, to, reason, overruled }) => {
+    const rule = overruled === undefined ? "" : ` (${inline(overruled)})`;
+    return `${names[from]} to ${names[to]}: ${inline(reason)}${rule}`;
+  });
+  if (evidence.length > 0) steps.unshift(`Diagnoser: ${inline(evidence.join("; "))}`);
+  const lines = steps.map((step, index) => `${index + 1}. ${step}`);
+  return ["**How the crew handled this**", "", ...lines].join("\n");
 }
 
 function checkTable(checks: RanCheck[]): string {

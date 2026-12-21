@@ -2,12 +2,14 @@ import { createProviderFromModel, describeModelRoute, type ModelProvider } from 
 import { type CallBudgetedModel, withCallBudget } from "@future-agi/omega-core/testing";
 
 export interface ModelOptions {
-  /** The most model calls one night may make. Default 400. */
+  /** The most model calls one night may make. Default 1500. */
   maxModelCalls?: number;
   /** Default `process.env`. */
   env?: Record<string, string | undefined>;
   /** For tests. */
   fetch?: typeof fetch;
+  /** The first wait after a refused call. It doubles each time, up to a minute. Default 5 seconds. */
+  retryDelayMs?: number;
 }
 
 /**
@@ -16,7 +18,7 @@ export interface ModelOptions {
  * The budget lives in memory: after a restart, pass the calls that are left as `maxModelCalls`.
  */
 export function getModel(options: ModelOptions = {}): CallBudgetedModel | undefined {
-  const { maxModelCalls = 400, env = process.env } = options;
+  const { maxModelCalls = 1500, env = process.env, retryDelayMs = 5_000 } = options;
   const name = env.OMEGA_MODEL?.trim();
   if (!name) return undefined;
   if (!name.includes(":")) {
@@ -30,8 +32,11 @@ export function getModel(options: ModelOptions = {}): CallBudgetedModel | undefi
   const provider: ModelProvider = createProviderFromModel(name, {
     env,
     // Among these defaults is Anthropic's own web search and fetch. The agents read untrusted text, so
-    // they get no tools of any kind.
+    // they get no tool that reaches the network.
     providerDefaults: false,
+    // Has Omega put its retrying provider around the model. A free key allows few calls a minute, so a
+    // refused call waits for the next minute instead of failing the agent. The budget counts it once.
+    retry: { maxRetries: 6, baseDelayMs: retryDelayMs, maxDelayMs: 60_000 },
     ...(options.fetch && { fetch: options.fetch }),
   });
   return withCallBudget(provider, { maxCalls: maxModelCalls, label: "PR Goalie night" });

@@ -20,6 +20,8 @@ export interface RepairOptions {
   /** Runs every check, the install included: an install that fails is a failure too. */
   runChecks: (checkout: string) => Promise<RanCheck[]>;
   runTirion: (task: string, checkout: string) => Promise<TirionResult>;
+  /** Hints for Tirion, put above every task. The task's own rules stay last. */
+  preface?: string;
   maxAttempts?: number;
   /** Lines added plus lines removed. */
   maxLinesChanged?: number;
@@ -74,7 +76,7 @@ const isTestFile = (path: string) => TEST_FOLDER.test(path) || TEST_NAME.test(pa
  */
 export async function repairLoop(options: RepairOptions): Promise<RepairResult> {
   const { pr, checkout, headSha, sonarIssues, protectedPaths } = options;
-  const { maxAttempts = 3, maxLinesChanged = 200 } = options;
+  const { maxAttempts = 3, maxLinesChanged = 200, preface = "" } = options;
   const branch = `nightshift/pr-${pr}`;
 
   await removeLocks(checkout);
@@ -101,7 +103,8 @@ export async function repairLoop(options: RepairOptions): Promise<RepairResult> 
   };
 
   while (attempts.length < maxAttempts) {
-    const task = repairTask({ failures, sonarIssues, protectedPaths });
+    const rules = repairTask({ failures, sonarIssues, protectedPaths });
+    const task = preface === "" ? rules : `${preface}\n\n${rules}`;
     let tirion = await options.runTirion(task, checkout);
     const reconnected = tirion.status === "connection_lost";
     if (reconnected) {

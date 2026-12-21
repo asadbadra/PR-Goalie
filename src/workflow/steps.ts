@@ -3,7 +3,7 @@ import type { Review } from "../agents/reviewer.js";
 import type { GateEvidence } from "../judge/rules.js";
 import type { PrRef } from "../state/queue.js";
 import type { SonarIssue } from "../tools/sonar.js";
-import type { PrResult, RanCheck } from "../types.js";
+import type { Handoff, PrResult, RanCheck } from "../types.js";
 import type { RepairResult } from "./fix.js";
 import type { SyncResult } from "./sync.js";
 
@@ -34,9 +34,17 @@ export interface SonarRecord {
 
 export interface RepairRecord {
   diagnosis: Diagnosis;
+  /** In the order they were made. */
+  handoffs: Handoff[];
+  /** How many earlier lessons were used. */
+  lessonsUsed: number;
   /** Why the repair was not started or not finished. */
   stopped?: string;
-  loop?: Pick<RepairResult, "status" | "reason" | "finalChecks" | "stats"> & { attempts: number };
+  loop?: Pick<RepairResult, "status" | "reason" | "finalChecks" | "stats"> & {
+    attempts: number;
+    /** Tirion's own account of its last attempt. */
+    tried: string;
+  };
   /** The repair's commit, when the repair worked. */
   commit?: string;
   review?: Review;
@@ -84,6 +92,24 @@ export type PrSteps = {
 /** Thrown in place of a Tirion run that may not start, or that showed that no other should. */
 export class RepairStopped extends Error {
   override readonly name = "RepairStopped";
+}
+
+/** What is red about a PR before any repair. */
+export function problemsOf({ check, sonar }: PrRecord) {
+  const failures = check.filter(({ status }) => status !== "pass");
+  const gateFailed = sonar?.gate.status === "failed";
+  return {
+    failures,
+    sonarIssues: gateFailed ? sonar.issues : [],
+    isRed: failures.length > 0 || gateFailed,
+  };
+}
+
+/** Plain rules took the place of an agent that should have asked a model. */
+export function ranWithoutModel({ diagnosis, review }: RepairRecord): boolean {
+  // A check that main fails too is settled by rule, with or without a model.
+  const isUndiagnosed = !diagnosis.usedModel && diagnosis.cause !== "main-broken";
+  return isUndiagnosed || review?.usedModel === false;
 }
 
 /** The sync alone decides the verdict: there is nothing left to check, or nothing that can be. */

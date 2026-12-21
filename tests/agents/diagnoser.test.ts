@@ -8,13 +8,15 @@ const fallback = {
   summary: "Failing: lint. No model diagnosis was available.",
   repairable: true,
   advice: "",
+  evidence: [],
   usedModel: false,
 };
+const accepted = { ...goodDiagnosis, evidence: [], requested: "fixer", usedModel: true };
 
 describe("diagnose", () => {
-  it("returns the model's diagnosis, having shown it the evidence and no tools", async () => {
+  it("returns the model's diagnosis, having shown it the evidence", async () => {
     const model = answers(goodDiagnosis);
-    expect(await diagnose(redPr, model)).toEqual({ ...goodDiagnosis, usedModel: true });
+    expect(await diagnose(redPr, model)).toEqual(accepted);
 
     expect(model.calls).toBe(1);
     const [request] = model.requests;
@@ -22,7 +24,6 @@ describe("diagnose", () => {
     for (const text of ["Add retries", "npm run lint", "unused variable x", "typescript:S1"]) {
       expect(shown).toContain(text);
     }
-    expect(request?.tools ?? []).toEqual([]);
   });
 
   it.each([
@@ -38,7 +39,7 @@ describe("diagnose", () => {
 
   it("accepts an answer that is right the second time", async () => {
     const diagnosis = await diagnose(redPr, answers("not JSON", goodDiagnosis));
-    expect(diagnosis).toEqual({ ...goodDiagnosis, usedModel: true });
+    expect(diagnosis).toEqual(accepted);
   });
 
   it("falls back without a model, or when it throws or its budget is used up", async () => {
@@ -70,6 +71,7 @@ describe("diagnose", () => {
       summary: "Also failing on main: lint.",
       repairable: false,
       advice: "",
+      evidence: [],
       usedModel: false,
     });
     expect(model.calls).toBe(0);

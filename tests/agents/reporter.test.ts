@@ -17,14 +17,25 @@ const night: ReportInput = {
   results: [
     result(1, "ready"),
     result(2, "ready"),
-    result(3, "repaired", "lint fixed"),
-    result(4, "needs-human", "failing: a|b\n# <b>Fake</b>"),
+    {
+      ...result(3, "repaired", "lint fixed"),
+      handoffs: [
+        { from: "diagnoser", to: "fixer", pr: 3, reason: "a" },
+        { from: "reviewer", to: "fixer", pr: 3, reason: "b" },
+      ],
+      lessonsUsed: 2,
+    },
+    {
+      ...result(4, "needs-human", "failing: a|b\n# <b>Fake</b>"),
+      handoffs: [{ from: "diagnoser", to: "human", pr: 4, reason: "c" }],
+    },
     result(5, "outdated"),
   ],
   counts: { pending: 2, in_progress: 1, done: 5, failed: 1 },
   startedAt: "2026-12-21T21:00:00Z",
   finishedAt: "2026-12-22T03:05:00Z",
   budgets: [{ name: "Model calls", used: 12, limit: 400 }],
+  lessons: [{ pr: 3, text: "lint: remove <x>." }],
 };
 
 const body = [
@@ -49,6 +60,17 @@ const body = [
   "| Pull request | Why | Time |",
   "| --- | --- | --- |",
   "| #3 | lint fixed | 12 min |",
+  "",
+  "## Handoffs",
+  "",
+  "- Diagnoser to Fixer: 1 (#3)",
+  "- Reviewer back to Fixer: 1 (#3)",
+  "- To a human: 1 (#4)",
+  "",
+  "## What the crew learned",
+  "",
+  String.raw`- From #3: lint: remove \<x\>.`,
+  "- Earlier lessons used: 2",
   "",
   "## The night",
   "",
@@ -84,7 +106,13 @@ describe("writeReport", () => {
   });
 
   it("says so when nothing needed a human or a repair", async () => {
-    const { markdown } = await writeReport({ ...night, results: [] }, undefined);
+    const { markdown } = await writeReport(
+      { ...night, results: [], lessons: [], modelNotice: "No model." },
+      undefined,
+    );
+    expect(markdown.startsWith(`${title}**No model.**\n\n`)).toBe(true);
+    expect(markdown).toContain("- Nothing new.");
+    expect(markdown).toContain("- To a human: 0\n");
     expect(markdown).toContain("## Needs a human\n\nNone.");
     expect(markdown).toContain("## Repairs made\n\nNone.");
     expect(markdown).toContain("| total | 0 |");

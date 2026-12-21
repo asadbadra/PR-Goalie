@@ -40,7 +40,7 @@ Settings from the environment:
   OMEGA_MODEL                 the agents' model, as vendor:model, with that vendor's key
   MAX_TIRION_RUNS_PER_HOUR    default 4
   MAX_TIRION_RUNS_PER_NIGHT   default 20
-  MAX_MODEL_CALLS             default 400`;
+  MAX_MODEL_CALLS             default 1500`;
 
 /** Reads the settings of a night, or returns "help". Throws when one is missing or cannot be used. */
 export function parseSettings(args: string[], env: Env): Settings | "help" {
@@ -78,7 +78,7 @@ export function parseSettings(args: string[], env: Env): Settings | "help" {
     limits: {
       tirionRunsPerHour: countOf("MAX_TIRION_RUNS_PER_HOUR", env.MAX_TIRION_RUNS_PER_HOUR || "4"),
       tirionRunsPerNight: countOf("MAX_TIRION_RUNS_PER_NIGHT", env.MAX_TIRION_RUNS_PER_NIGHT || "20"),
-      modelCalls: countOf("MAX_MODEL_CALLS", env.MAX_MODEL_CALLS || "400"),
+      modelCalls: countOf("MAX_MODEL_CALLS", env.MAX_MODEL_CALLS || "1500"),
     },
   };
 }

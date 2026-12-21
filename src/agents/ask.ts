@@ -4,30 +4,62 @@ import {
   type ModelProvider,
   type OmegaAgent,
   type OmegaApp,
+  OmegaStructuredOutputError,
 } from "@future-agi/omega-core";
 import { cleanText } from "../tools/clean-text.js";
 
-const ANSWER_TIMEOUT_MS = 5 * 60_000;
+// Long, because a rate-limited model makes a call wait and try again.
+const ANSWER_TIMEOUT_MS = 15 * 60_000;
+
+/** Of the most model turns one agent may take, the last is for its answer and has no tools. */
+export const MAX_TURNS = 8;
+export const MAX_TOOL_TURNS = MAX_TURNS - 1;
+
+/** Builds the app an agent runs in, on this model. */
+export type MakeApp = (model: ModelProvider) => OmegaApp;
+
+/** An agent ends its run with an answer, or by handing the pull request to another agent. */
+export interface Reply<Answer, Payload> {
+  answer?: Answer;
+  handoff?: { to: string; payload: Payload };
+}
+
+export interface AskOptions {
+  /** The crew's own app, with the other agents in it. Default: an app with this agent alone. */
+  makeApp?: MakeApp;
+  /** Reaches the agent's tools as `context.runContext`. */
+  runContext?: object;
+  maxToolCalls?: number;
+  timeoutMs?: number;
+}
 
 /**
- * Asks an agent for JSON that fits its output schema. Omega validates the answer and asks once more when
- * it does not fit. Returns undefined when there is no usable answer, whatever the cause: the night goes on.
- * `app` is the crew's own app, when the agent is registered there.
+ * Asks an agent for JSON that fits its output schema, or for a handoff whose payload fits the route's.
+ * Omega validates both, and asks once more when an answer does not fit. Returns undefined when there is
+ * no usable reply, whatever the cause: the night goes on.
  */
-export async function ask<Answer>(
+export async function ask<Answer, Payload = never>(
   agent: OmegaAgent,
   prompt: string,
   model: ModelProvider,
-  app?: OmegaApp,
-): Promise<Answer | undefined> {
+  options: AskOptions = {},
+): Promise<Reply<Answer, Payload> | undefined> {
+  const { makeApp, timeoutMs = ANSWER_TIMEOUT_MS, ...run } = options;
   try {
-    const runner = app ?? createOmega({ providers: [model], agents: [agent] });
-    const { value } = await runner.runJson(agent.spec.id, prompt, {
-      signal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
+    const app =
+      makeApp?.(model) ??
+      createOmega({ providers: [model], agents: [agent], maxTurns: MAX_TOOL_TURNS });
+    const { value } = await app.runJson(agent.spec.id, prompt, {
+      ...run,
+      // Omega reports the handoff and does not follow it: plain code has the last word.
+      maxHandoffs: 0,
+      signal: AbortSignal.timeout(timeoutMs),
     });
-    return value as Answer;
-  } catch {
-    return undefined;
+    return { answer: value as Answer };
+  } catch (error) {
+    // A run that ends in a handoff has no JSON to give, and Omega reports that as this error.
+    const handoff = error instanceof OmegaStructuredOutputError ? error.run.handoff : undefined;
+    return handoff && { handoff: { to: handoff.toAgentId, payload: handoff.payload as Payload } };
   }
 }
 

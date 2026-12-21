@@ -1,12 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { functionModel, withCallBudget } from "@future-agi/omega-core/testing";
+import { functionModel, type ScriptedReply, withCallBudget } from "@future-agi/omega-core/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type NightDeps, openNight } from "../../src/night/night.js";
 import type { Settings } from "../../src/night/settings.js";
 import type { SonarClient } from "../../src/tools/sonar.js";
 import type { TirionResult } from "../../src/tools/tirion.js";
 import type { PrResult } from "../../src/types.js";
+import { calls, handsTo } from "../agents/fixtures.js";
 import { FakeTarget, REPO } from "./fake-target.js";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -31,6 +32,32 @@ const tirionResult = (status: TirionResult["status"], summary: string): TirionRe
   durationSec: 1,
   resultFile: "none",
 });
+
+/** Gives an agent's next turn. `turn` counts from 1 within one run of the agent. */
+type Respond = (agent: "Diagnose" | "Review" | "Write", pr: number, prompt: string, turn: number) => object;
+
+/** A model for the whole crew. It knows the agent and the pull request by the prompt. */
+const crewModel =
+  (respond: Respond): NonNullable<NightDeps["getModel"]> =>
+  ({ maxModelCalls } = {}) =>
+    withCallBudget(
+      functionModel({
+        respond: ({ messages }): ScriptedReply | string => {
+          const prompt = String(messages.find(({ role }) => role === "user")?.content);
+          const agent = prompt.split(" ")[0] as Parameters<Respond>[0];
+          const pr = Number(/pull request (\d+)/.exec(prompt)?.[1]);
+          const turn = messages.filter(({ role }) => role === "assistant").length + 1;
+          const reply = respond(agent, pr, prompt, turn);
+          return "toolCalls" in reply ? (reply as ScriptedReply) : JSON.stringify(reply);
+        },
+      }),
+      { maxCalls: maxModelCalls },
+    );
+
+const FINDING = { cause: "pr-bug", summary: "Bad text.", advice: "Look at it." };
+const APPROVAL = { approve: true, concerns: [], explanation: "The bad word was replaced." };
+const OBJECTION = { concerns: ["It hides the bug."], explanation: "The text was changed." };
+const SUMMARY = { summary: "A short night." };
 
 /** A target repository, and everything a night needs to run on it with a clock that only sleep moves. */
 function setup(mainFiles: Record<string, string> = { "docs.md": "docs\n" }) {
@@ -148,6 +175,13 @@ describe("a night", () => {
       expect(night.logLines(new RegExp(`pr=3 step=${step} `))).toHaveLength(1);
     }
     expect(night.logLines(/ finished /)).toHaveLength(1);
+
+    // Without a model: said openly, and nothing is investigated, sent back or learned.
+    expect(report.split("\n")[2]).toContain("The agents ran without a model");
+    expect(report).toContain("- Nothing new.");
+    expect(night.logLines(/note="The agents ran without a model/)).toHaveLength(1);
+    expect(night.logLines(/step=lesson|from=reviewer/)).toEqual([]);
+    expect(night.tirionTasks[0]).toMatch(/^This pull request's checks/);
     expect(JSON.parse(night.runFile("repairs/pr-3.json"))).toMatchObject({ status: "repaired" });
   });
 
@@ -369,6 +403,134 @@ describe("repairs", () => {
     await night.run({ tirion: "off" });
     expect(night.reasonOf(2)).toBe("repairs are switched off; conflicts with main are unresolved");
     expect(night.target.repairPrOf(2)).toBeUndefined();
+  });
+});
+
+describe("a crew with a model", () => {
+  it("sends a repair back, learns from it, and uses the lesson for a later pull request", async () => {
+    const night = setup();
+    const { target } = night;
+    target.openPr({ "src/one.txt": "ok\n" });
+    target.openPr({ "src/two.txt": "BAD\n" });
+    target.openPr({ "src/three.txt": "BAD\n" });
+    target.openPr({ "src/four.txt": "WORSE\n" });
+    target.openPr({ "src/five.txt": "ok\n" });
+    const files: Record<number, string> = { 2: "src/two.txt", 3: "src/three.txt", 4: "src/four.txt" };
+
+    const getModel = crewModel((agent, pr, prompt, turn) => {
+      if (agent === "Write") return SUMMARY;
+      if (agent === "Review") {
+        const isFirst = pr === 2 && !prompt.includes("your objection");
+        return isFirst ? handsTo("fixer", OBJECTION) : APPROVAL;
+      }
+      if (turn === 1) return calls(["read_file", { path: files[pr]! }], ["rerun_check", { name: "lint" }]);
+      return handsTo("fixer", pr === 4 ? { ...FINDING, cause: "environment" } : FINDING);
+    });
+    await night.run({}, { getModel });
+
+    expect(night.verdicts()).toEqual({
+      1: "ready", 2: "repaired", 3: "repaired", 4: "needs-human", 5: "ready",
+    });
+    // Two repairs of PR 2, one of PR 3, and none of PR 4.
+    expect(night.tirionTasks).toHaveLength(3);
+    expect(night.tirionTasks[0]).not.toContain("objected");
+    expect(night.tirionTasks[1]).toContain("a reviewer objected. Repair it without this fault: It hides the bug.");
+    expect(night.tirionTasks[2]).toContain(
+      "These hints can be wrong:\n- From pull request 2: lint: Cause: pr-bug. Fixed: The bad word was replaced.",
+    );
+    expect(night.tirionTasks[2]).toMatch(/- Do not push\.$/);
+
+    const handoffs = night.logLines(/step=handoff/).map((line) => line.replace(/^.*?pr=/, ""));
+    expect(handoffs).toEqual([
+      '2 step=handoff from=diagnoser to=fixer reason="pr-bug: Bad text."',
+      '2 step=handoff from=reviewer to=fixer reason="It hides the bug."',
+      '3 step=handoff from=diagnoser to=fixer reason="pr-bug: Bad text."',
+      '4 step=handoff from=diagnoser to=human reason="environment: Bad text." ' +
+        'overruled="asked for the fixer, but environment is never repaired"',
+    ]);
+    expect(night.logLines(/pr=2 step=lesson-stored/)).toHaveLength(1);
+    expect(night.logLines(/step=lesson-used/)).toHaveLength(1);
+    expect(night.logLines(/pr=3 step=lesson-used from_pr=2 /)).toHaveLength(1);
+
+    expect(target.pr(2).comments[0]?.body).toContain(
+      [
+        "**How the crew handled this**",
+        "",
+        "1. Diagnoser: read src/two.txt 1-1; re-ran lint: failed again",
+        "2. Diagnoser to Fixer: pr-bug: Bad text.",
+        "3. Reviewer to Fixer: It hides the bug.",
+      ].join("\n"),
+    );
+    expect(target.pr(4).comments[0]?.body).toContain("environment is never repaired");
+    expect(target.pr(1).comments[0]?.body).not.toContain("How the crew");
+
+    const report = night.runFile("report.md");
+    expect(report).toContain("- Diagnoser to Fixer: 2 (#2, #3)");
+    expect(report).toContain("- Reviewer back to Fixer: 1 (#2)");
+    expect(report).toContain("- To a human: 1 (#4)");
+    expect(report).toContain("- From #2: lint: Cause: pr-bug.");
+    expect(report).toContain("- Earlier lessons used: 1");
+    expect(report).not.toContain("without a model");
+    expect(JSON.parse(night.runFile("repairs/pr-2-sent-back.json"))).toMatchObject({ status: "repaired" });
+  });
+
+  it("gives a repair to a human after a second objection, and remembers why", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "BAD\n" });
+    const getModel = crewModel((agent) => {
+      if (agent === "Write") return SUMMARY;
+      return handsTo("fixer", agent === "Review" ? OBJECTION : FINDING);
+    });
+    await night.run({}, { getModel });
+    expect(night.reasonOf(1)).toBe("the Reviewer vetoed the repair: It hides the bug.");
+    expect(night.tirionTasks).toHaveLength(2);
+    expect(night.logLines(/from=reviewer to=human .*sent back only once/)).toHaveLength(1);
+    expect(night.logLines(/step=lesson-stored lesson=.*Not enough: It hides the bug/)).toHaveLength(1);
+  });
+
+  it("does not send a repair back when the budget is used", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "BAD\n" });
+    const getModel = crewModel((agent) => {
+      if (agent === "Write") return SUMMARY;
+      return handsTo("fixer", agent === "Review" ? OBJECTION : FINDING);
+    });
+    const limits = { ...night.settings.limits, tirionRunsPerNight: 1 };
+    await night.run({ limits }, { getModel });
+    expect(night.verdicts()).toEqual({ 1: "needs-human" });
+    expect(night.tirionTasks).toHaveLength(1);
+    expect(night.logLines(/from=reviewer to=human .*but repair budget used/)).toHaveLength(1);
+  });
+
+  it("learns from a repair it gave up, and not from one whose gate failed", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "WORSE\n" });
+    night.target.openPr({ "src/two.txt": "BAD\n" });
+    const getModel = crewModel((agent) => {
+      if (agent === "Write") return SUMMARY;
+      return agent === "Review" ? APPROVAL : handsTo("fixer", FINDING);
+    });
+    const getGate: SonarClient["getGate"] = async (_key, pr) => ({
+      status: pr === night.target.repairPrOf(2)?.number && night.tirionTasks.length > 3 ? "failed" : "passed",
+      failedConditions: [],
+    });
+    await night.run({}, { getModel, sonar: { ...night.sonar, getGate } });
+    expect(night.verdicts()).toEqual({ 1: "needs-human", 2: "needs-human" });
+    const stored = night.logLines(/step=lesson-stored/);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatch(/pr=1 .*Not enough: gave up after 3 attempts.*Tried: I could not repair it/);
+  });
+
+  it("works by plain rules once its call budget is used, and says so", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "BAD\n" });
+    const getModel = crewModel(() => handsTo("fixer", FINDING));
+    const limits = { ...night.settings.limits, modelCalls: 1 };
+    await night.run({ limits }, { getModel });
+    expect(night.verdicts()).toEqual({ 1: "repaired" });
+    expect(night.logLines(/pr=1 step=repair .*without_model=true/)).toHaveLength(1);
+    expect(night.runFile("report.md")).toContain("The agents ran without a model for #1:");
+    expect(night.logLines(/step=lesson-stored/)).toEqual([]);
   });
 });
 

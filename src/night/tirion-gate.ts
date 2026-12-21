@@ -37,8 +37,14 @@ const fakeTirion: RunTirion = () =>
     resultFile: "none",
   });
 
+export interface TirionGate {
+  tirionFor(pr: number): RunTirion;
+  /** Why no run may start now, or undefined when one may. */
+  findObstacle(): string | undefined;
+}
+
 /** The one door to Tirion. It keeps the budgets, and holds repairs back while Tirion's account cannot be used. */
-export function createTirionGate(options: TirionGateOptions): (pr: number) => RunTirion {
+export function createTirionGate(options: TirionGateOptions): TirionGate {
   const { mode, state, limits, log, now } = options;
   const run = mode === "fake" ? fakeTirion : options.run;
 
@@ -52,7 +58,7 @@ export function createTirionGate(options: TirionGateOptions): (pr: number) => Ru
     return isUsedUp ? "repair budget used" : undefined;
   }
 
-  return (pr) => async (task, checkout) => {
+  const tirionFor = (pr: number): RunTirion => async (task, checkout) => {
     const obstacle = findObstacle();
     if (obstacle !== undefined) {
       log.event({ pr, step: "tirion", result: "not-started", reason: obstacle });
@@ -91,4 +97,5 @@ export function createTirionGate(options: TirionGateOptions): (pr: number) => Ru
     }
     return result;
   };
+  return { tirionFor, findObstacle };
 }
