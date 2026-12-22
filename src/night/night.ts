@@ -20,7 +20,10 @@ import { interruptedStep } from "../workflow/pr-workflow.js";
 import { loadResults, saveResult } from "../workflow/results.js";
 import type { StepName } from "../workflow/steps.js";
 import { workQueue } from "../workflow/work-queue.js";
+import { readIfExists } from "../scout/files.js";
+import type { Receipt } from "../workflow/receipt.js";
 import { checkMain, type MainBranchOptions, scoutMain } from "./main-branch.js";
+import { changedSince, checkMergeOrder, describeMergeOrder, type MergeAdvice } from "./merge-order.js";
 import type { Env, Settings, TirionMode } from "./settings.js";
 import { NightState } from "./state.js";
 import { createTirionGate } from "./tirion-gate.js";
@@ -250,6 +253,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
         results,
         modelNotice: modelNotice(results),
         lessons: await lessons.storedTonight().catch(() => []),
+        ...(mergeOrder && { mergeOrder: describeMergeOrder(mergeOrder), mergeOrderList: mergeOrder.order }),
         counts: queue.counts(),
         startedAt: state.startedAt,
         finishedAt: new Date(now()).toISOString(),
@@ -265,6 +269,30 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
       await writeTextAtomic(join(runDir, "report.md"), redact(heading + markdown));
     } catch (error) {
       log.note(`the report could not be written: ${messageOf(error)}`);
+    }
+  }
+
+  let mergeOrder: MergeAdvice | undefined;
+
+  /** Which of the night's good pull requests conflict with each other. Advice only, and never fatal. */
+  async function adviseMerges(): Promise<MergeAdvice | undefined> {
+    if (main === undefined) return undefined;
+    try {
+      const checkout = join(workdir, "pr");
+      const base = `refs/remotes/origin/${main.branch}`;
+      const good = (await loadResults(resultsFile)).filter(({ verdict }) => verdict === "ready" || verdict === "repaired");
+      const candidates = [];
+      for (const { pr } of good) {
+        const receipt = JSON.parse((await readIfExists(join(runDir, "receipts", `pr-${pr}.json`))) ?? "null") as Receipt | null;
+        const commit = receipt?.commits.repaired ?? receipt?.commits.synced;
+        if (commit) candidates.push({ pr, commit, files: await changedSince(checkout, base, commit) });
+      }
+      const advice = await checkMergeOrder({ candidates, checkout, runDir, now });
+      log.note(`merge order: ${describeMergeOrder(advice).summary}`);
+      return advice;
+    } catch (error) {
+      log.note(`merge order: could not be worked out: ${messageOf(error)}`);
+      return undefined;
     }
   }
 
@@ -294,6 +322,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
       }
     }
     if (stopping.signal.aborted) return;
+    mergeOrder = await adviseMerges();
     await report();
     await state.finish(now());
     log.finished(queue.counts());

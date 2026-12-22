@@ -17,6 +17,9 @@ export interface ReportInput {
   budgets: { name: string; used: number; limit: number }[];
   /** Says that the agents ran without a model. */
   modelNotice?: string;
+  /** Which good pull requests conflict with each other, once the queue is done. */
+  mergeOrder?: { summary: string; groups: string[] };
+  mergeOrderList?: number[];
   /** The lessons stored tonight. */
   lessons: Lesson[];
 }
@@ -70,6 +73,7 @@ export async function writeReport(
     listSection("Repairs made", input.results, "repaired"),
     handoffSection(input.results),
     flakySection(input.results),
+    mergeSection(input),
     lessonSection(input),
     nightSection(input),
   ];
@@ -123,6 +127,13 @@ function handoffSection(results: PrResult[]): string {
     line(`${hiveName("reviewer")} back to ${hiveName("fixer")}`, ({ from, to }) => from === "reviewer" && to === "fixer"),
     line("Set aside for you", ({ to }) => to === "human"),
   ].join("\n");
+}
+
+/** Advice only: the crew never merges. */
+function mergeSection({ mergeOrder, mergeOrderList = [] }: ReportInput): string {
+  if (!mergeOrder) return "";
+  const order = mergeOrderList.length > 0 ? [`- Suggested order: ${mergeOrderList.map((pr) => `#${pr}`).join(", ")}`] : [];
+  return ["## Merge order", "", mergeOrder.summary, "", ...mergeOrder.groups.map((group) => `- ${group}`), ...order].join("\n");
 }
 
 /** Checks that failed and then passed when run again. Shown only when there were some. */

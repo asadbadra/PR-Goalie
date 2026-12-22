@@ -2,6 +2,7 @@ import type { PrResult } from "../types.js";
 import { STEP_NAMES, type StepName } from "../workflow/steps.js";
 import { beeName, HIVE, hiveName, TRAIL } from "./hive.js";
 import { type ChainCheck, describeChain } from "../log/chain.js";
+import { describeMergeOrder, type MergeAdvice } from "../night/merge-order.js";
 import type { Receipt } from "../workflow/receipt.js";
 import type { LogEntry } from "./parse-log.js";
 import type { SetupItem } from "./setup.js";
@@ -47,6 +48,8 @@ export interface SnapshotInput {
   setup: SetupItem[];
   /** The receipts of the night. Older nights have none. */
   receipts?: Receipt[];
+  /** The merge-order advice, once the queue is done. */
+  mergeOrder?: MergeAdvice;
   /** Whether the log's chain is whole. Absent when there is no log. */
   logCheck?: ChainCheck;
 }
@@ -276,6 +279,8 @@ export interface Hive {
   dancer: { name: string; text: string; reportDue: string | null; reportLink: string | null };
   aside: AsideGroup[];
   memory: { pr: number; text: string; usedBy: number[] }[];
+  /** Shown once the night has finished. */
+  mergeOrder: { summary: string; groups: string[]; order: number[] } | null;
   health: {
     chips: { ok: boolean; text: string; help: string | null }[];
     meters: { label: string; used: number; limit: number; text: string }[];
@@ -648,6 +653,10 @@ function hiveOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive {
     dancer: dancerOf(input, snapshot),
     aside: asideOf(results, repo),
     memory: memoryOf(snapshot),
+    mergeOrder:
+      night.status === "finished" && input.mergeOrder
+        ? { ...describeMergeOrder(input.mergeOrder), order: input.mergeOrder.order }
+        : null,
     health: healthOf(input, snapshot),
   };
 }

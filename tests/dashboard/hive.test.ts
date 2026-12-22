@@ -214,6 +214,19 @@ describe("set aside for you", () => {
   });
 });
 
+describe("merge order", () => {
+  it("is shown once the night has finished", () => {
+    const mergeOrder = { prs: [1, 2], pairsChecked: 1, capped: null, conflicts: [[1, 2]] as [number, number][], free: [], groups: [[1, 2]], order: [1, 2] };
+    expect(hiveOf({ mergeOrder }).mergeOrder).toBeNull();
+    const finished = hiveOf({ mergeOrder, night: { ...night, finishedAt: stamp(590) } }).mergeOrder;
+    expect(finished).toEqual({
+      summary: "0 of 2 can be merged in any order.",
+      groups: ["These conflict with each other: #1, #2. Merge one, then bring the others up to date."],
+      order: [1, 2],
+    });
+  });
+});
+
 describe("hive memory and stores", () => {
   it("lists lessons with the pull requests that used them, also from earlier nights", () => {
     const hive = hiveOf(withLog(

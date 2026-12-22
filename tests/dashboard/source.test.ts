@@ -54,6 +54,10 @@ describe("createSource", () => {
     write(join(run, "receipts", "pr-1.json"), JSON.stringify({ pr: 1, startedAt: "a", finishedAt: "b", lessonsUsed: 2 }));
     write(join(run, "receipts", "pr-2.json"), "{");
     write(join(run, "receipts", "pr-1.md"), "# not read");
+    write(join(run, "merge-order.json"), JSON.stringify({ prs: [1], pairsChecked: 0, capped: null, conflicts: [], free: [1], groups: [], order: [1] }));
+    writeNight();
+    write(join(stateRoot, "nights", "acme%2Fwidgets-real", "night.json"), JSON.stringify({ ...night, folder: "2026-12-21", finishedAt: night.startedAt }));
+    expect((await source()()).hive.mergeOrder?.summary).toBe("1 of 1 can be merged in any order.");
     const { details } = (await source()()).hive;
     expect(details.find(({ pr }) => pr === 1)?.receipt?.rows).toContainEqual(["Lessons used", "2"]);
     expect(details.find(({ pr }) => pr === 2)?.receipt).toBeNull();

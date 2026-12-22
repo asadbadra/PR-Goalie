@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 import { isRecord, readIfExists } from "../scout/files.js";
 import type { PrResult } from "../types.js";
 import { type ChainCheck, checkChain } from "../log/chain.js";
+import type { MergeAdvice } from "../night/merge-order.js";
 import type { Receipt } from "../workflow/receipt.js";
 import { completeLines, type LogEntry, parseLog } from "./parse-log.js";
 import { checkSetup } from "./setup.js";
@@ -129,8 +130,10 @@ export function createSource(options: SourceOptions): () => Promise<Snapshot> {
     const report = runDir === null ? null : await stat(join(runDir, "report.md")).catch(() => null);
 
     const receipts = runDir === null ? [] : await readReceipts(join(runDir, "receipts"));
+    const advice = runDir === null ? null : await readJson(join(runDir, "merge-order.json"));
     return buildSnapshot({
       receipts,
+      ...(isRecord(advice) && Array.isArray(advice.order) && { mergeOrder: advice as unknown as MergeAdvice }),
       ...(logCheck && { logCheck }),
       now: now(),
       entries,

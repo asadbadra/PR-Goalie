@@ -596,6 +596,26 @@ describe("the Guard", () => {
   });
 });
 
+describe("merge-order advice", () => {
+  it("tests the good pull requests that share a file, at the end of the night, and reports it", async () => {
+    const night = setup();
+    night.target.openPr({ "src/same.txt": "one\n" });
+    night.target.openPr({ "src/same.txt": "two\n" });
+    night.target.openPr({ "src/three.txt": "three\n" });
+    await night.run();
+    expect(night.verdicts()).toEqual({ 1: "ready", 2: "ready", 3: "ready" });
+    expect(JSON.parse(night.runFile("merge-order.json"))).toMatchObject({
+      prs: [1, 2, 3], pairsChecked: 1, conflicts: [[1, 2]], free: [3], order: [3, 1, 2],
+    });
+    const report = night.runFile("report.md");
+    expect(report).toContain("## Merge order\n\n1 of 3 can be merged in any order.");
+    expect(report).toContain("- These conflict with each other: #1, #2.");
+    expect(report).toContain("- Suggested order: #3, #1, #2");
+    expect(night.logLines(/note="merge order: 1 of 3/)).toHaveLength(1);
+    expect(night.target.branches().filter((name) => !name.startsWith("nightshift/") && !name.startsWith("pr/"))).toEqual(["main"]);
+  });
+});
+
 describe("a flaky check", () => {
   it("is run again, counted as passing, and noted, without a diagnosis or a repair", async () => {
     const counter = (await import("node:os")).tmpdir();
