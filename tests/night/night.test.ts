@@ -111,7 +111,9 @@ function setup(mainFiles: Record<string, string> = { "docs.md": "docs\n" }) {
     (await open(changes, replaced)).run();
   const runFile = (name: string, folder = "2026-12-21") =>
     readFileSync(join(deps.runsDir, folder, name), "utf8");
-  const logLines = (pattern: RegExp) => runFile("night-shift.log").split("\n").filter((line) => pattern.test(line));
+  // Without the chain field, which has tests of its own.
+  const logLines = (pattern: RegExp) =>
+    runFile("night-shift.log").split("\n").map((line) => line.replace(/ chain=[0-9a-f]{12}$/, "")).filter((line) => pattern.test(line));
   const results = () => JSON.parse(runFile("results.json")) as PrResult[];
   const verdicts = () => Object.fromEntries(results().map(({ pr, verdict }) => [pr, verdict]));
   const reasonOf = (pr: number) => results().find((result) => result.pr === pr)?.reason;

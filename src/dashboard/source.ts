@@ -3,6 +3,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { isRecord, readIfExists } from "../scout/files.js";
 import type { PrResult } from "../types.js";
+import { type ChainCheck, checkChain } from "../log/chain.js";
 import type { Receipt } from "../workflow/receipt.js";
 import { completeLines, type LogEntry, parseLog } from "./parse-log.js";
 import { checkSetup } from "./setup.js";
@@ -100,16 +101,18 @@ const limitOf = (env: SourceOptions["env"], name: string, fallback: number): num
  */
 export function createSource(options: SourceOptions): () => Promise<Snapshot> {
   const { runDir, env, now = Date.now } = options;
-  let cached: { size: number; mtimeMs: number; entries: LogEntry[]; lines: string[] } | undefined;
+  let cached: { size: number; mtimeMs: number; entries: LogEntry[]; lines: string[]; logCheck?: ChainCheck } | undefined;
 
-  async function readLog() {
+  async function readLog(): Promise<{ entries: LogEntry[]; lines: string[]; logCheck?: ChainCheck }> {
     if (runDir === null) return { entries: [], lines: [] };
     const file = join(runDir, "night-shift.log");
     try {
       const { size, mtimeMs } = await stat(file);
       if (cached?.size !== size || cached.mtimeMs !== mtimeMs) {
         const text = await readFile(file, "utf8");
-        cached = { size, mtimeMs, entries: parseLog(text), lines: completeLines(text).slice(-50) };
+        cached = {
+          size, mtimeMs, entries: parseLog(text), lines: completeLines(text).slice(-50), logCheck: checkChain(text),
+        };
       }
       return cached;
     } catch {
@@ -118,7 +121,7 @@ export function createSource(options: SourceOptions): () => Promise<Snapshot> {
   }
 
   return async () => {
-    const { entries, lines } = await readLog();
+    const { entries, lines, logCheck } = await readLog();
     const folder = runDir === null ? null : basename(runDir);
     const found = folder === null ? null : await findNight(options.stateRoot, folder);
     const results = runDir === null ? null : await readJson(join(runDir, "results.json"));
@@ -128,6 +131,7 @@ export function createSource(options: SourceOptions): () => Promise<Snapshot> {
     const receipts = runDir === null ? [] : await readReceipts(join(runDir, "receipts"));
     return buildSnapshot({
       receipts,
+      ...(logCheck && { logCheck }),
       now: now(),
       entries,
       lines,

@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { chainOf, checkChain } from "./chain.js";
 
 const RUNS_DIR = "runs";
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
@@ -44,10 +45,16 @@ export function openRunLog(
   const path = join(folder, "night-shift.log");
   mkdirSync(folder, { recursive: true });
   endPartialLine(path);
+  // A restart carries the chain on from the last complete line.
+  let previous = checkChain(readFileSync(path, "utf8")).last;
 
   // Synchronous and flushed, so a kill loses at most the line being written.
-  const write = (text: string): void =>
-    appendFileSync(path, `${timestamp(new Date(), utc)} ${text}\n`, { flush: true });
+  const write = (text: string): void => {
+    const line = `${timestamp(new Date(), utc)} ${text}`;
+    const chain = chainOf(previous, line);
+    appendFileSync(path, `${line} chain=${chain}\n`, { flush: true });
+    previous = chain;
+  };
 
   return {
     path,

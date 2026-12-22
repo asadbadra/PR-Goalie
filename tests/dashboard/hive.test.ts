@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { beeName, hiveName } from "../../src/dashboard/hive.js";
+import type { ChainCheck } from "../../src/log/chain.js";
 import { parseLog } from "../../src/dashboard/parse-log.js";
 import { buildSnapshot, durationText } from "../../src/dashboard/snapshot.js";
 import type { PrResult } from "../../src/types.js";
@@ -238,6 +239,20 @@ describe("hive memory and stores", () => {
         { label: "Time used", used: 10, limit: 360, text: "10 min" },
       ],
     });
+  });
+
+  it("says whether the log is intact, and shows flaky checks", () => {
+    const check: ChainCheck = { intact: true, lines: 9, cut: 0, firstBad: null, chained: true, last: "x" };
+    const chips = (logCheck: typeof check) => hiveOf({ ...withLog([590, 'pr=3 step=flaky check=lint result="failed 1 of 2 runs"']), logCheck }).health.chips;
+    expect(chips(check)).toContainEqual({ ok: true, text: "Log intact", help: null });
+    expect(chips({ ...check, intact: false, firstBad: 4 })).toContainEqual({
+      ok: false,
+      text: "Log changed: line 4 does not match its chain",
+      help: "Someone or something changed the log. Check it with npm run verify-log.",
+    });
+    expect(chips({ ...check, intact: false, chained: false })[1]).toMatchObject({ ok: true, text: "Log not chained: 9 lines written before logs were chained" });
+    expect(chips(check)).toContainEqual({ ok: true, text: "Flaky checks counted as passing: #3 lint (failed 1 of 2 runs)", help: null });
+    expect(hiveOf({ logCheck: { ...check, lines: 0 } }).health.chips.map(({ text }) => text)).not.toContain("Log intact");
   });
 
   it("names what is missing, and where a restart took up the night", () => {

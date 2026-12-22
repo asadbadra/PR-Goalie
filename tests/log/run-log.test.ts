@@ -1,7 +1,9 @@
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CHAIN_START, chainOf, checkChain, describeChain } from "../../src/log/chain.js";
 import { openRunLog, traceFilePath } from "../../src/log/run-log.js";
+import { verifyLog } from "../../src/log/verify-log.js";
 import { makeRepo } from "../scout/fixture.js";
 
 const DATE = "2026-12-21";
@@ -17,10 +19,62 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+/** The log as these tests compare it: the chain has tests of its own. */
+const withoutChains = (text: string) => text.replace(/ chain=[0-9a-f]{12}$/gm, "");
+
+describe("the chain", () => {
+  it("ends every line, continues after a restart and over a cut line, and is checked by verify-log", async () => {
+    const { dir, log } = await openTemporary();
+    log.started({ queued: 2 });
+    log.note("one");
+    appendFileSync(log.path, "2026-12-21T23:1");
+    openRunLog(DATE, dir).note("two");
+    const text = readFileSync(log.path, "utf8");
+    const lines = text.trim().split("\n");
+    expect(lines.filter((line) => / chain=[0-9a-f]{12}$/.test(line))).toHaveLength(3);
+    expect(lines[0]).toBe(`${STAMP} started queued=2 chain=${chainOf(CHAIN_START, `${STAMP} started queued=2`)}`);
+    expect(checkChain(text)).toMatchObject({ intact: true, lines: 4, cut: 1, firstBad: null });
+
+    const printed: string[] = [];
+    expect(verifyLog([join(dir, DATE)], (line) => printed.push(line))).toBe(0);
+    writeFileSync(log.path, text.replace("note=one", "note=One"));
+    expect(verifyLog([join(dir, DATE)], (line) => printed.push(line))).toBe(1);
+    // The cut line is folded into the chain, so changing it breaks the line after it.
+    writeFileSync(log.path, text.replace("2026-12-21T23:1\n", "2026-12-21T23:2\n"));
+    expect(verifyLog([join(dir, DATE)], (line) => printed.push(line))).toBe(1);
+    expect(printed).toEqual([
+      "intact, 4 lines (1 cut short by a restart)",
+      "changed: line 2 does not match its chain",
+      "changed: line 4 does not match its chain",
+    ]);
+  });
+
+  it("tells a log from before chains, an empty one and a missing one", async () => {
+    const dir = await makeRepo();
+    mkdirSync(join(dir, DATE));
+    const printed: string[] = [];
+    const verify = () => verifyLog([join(dir, DATE)], (line) => printed.push(line));
+    expect(verify()).toBe(1);
+    writeFileSync(join(dir, DATE, "night-shift.log"), "");
+    expect(verify()).toBe(1);
+    writeFileSync(join(dir, DATE, "night-shift.log"), `${STAMP} started queued=1\n`);
+    expect(verify()).toBe(1);
+    expect(verifyLog([], (line) => printed.push(line))).toBe(1);
+    expect(verifyLog(["--help"], (line) => printed.push(line))).toBe(0);
+    expect(printed.slice(0, 3)).toEqual([
+      `There is no night-shift.log in ${join(dir, DATE)}.`,
+      "empty: no lines yet",
+      "not chained: 1 lines written before logs were chained",
+    ]);
+    expect(printed[3]).toMatch(/^Usage: npm run verify-log/);
+    expect(describeChain({ intact: false, lines: 1, cut: 1, firstBad: null, chained: true, last: "" })).toBe("changed");
+  });
+});
+
 async function openTemporary() {
   const dir = await makeRepo();
   const log = openRunLog(DATE, dir);
-  return { dir, log, text: () => readFileSync(log.path, "utf8") };
+  return { dir, log, text: () => withoutChains(readFileSync(log.path, "utf8")) };
 }
 
 describe("openRunLog", () => {
@@ -61,7 +115,7 @@ describe("openRunLog", () => {
   it("stamps lines in UTC when asked to, whatever the local zone", async () => {
     const log = openRunLog(DATE, await makeRepo(), { utc: true });
     log.started({ queued: 1 });
-    expect(readFileSync(log.path, "utf8")).toBe("2026-12-21T17:44:07+00:00 started queued=1\n");
+    expect(withoutChains(readFileSync(log.path, "utf8"))).toBe("2026-12-21T17:44:07+00:00 started queued=1\n");
   });
 
   it.each([

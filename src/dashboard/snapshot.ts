@@ -1,6 +1,7 @@
 import type { PrResult } from "../types.js";
 import { STEP_NAMES, type StepName } from "../workflow/steps.js";
 import { beeName, HIVE, hiveName, TRAIL } from "./hive.js";
+import { type ChainCheck, describeChain } from "../log/chain.js";
 import type { Receipt } from "../workflow/receipt.js";
 import type { LogEntry } from "./parse-log.js";
 import type { SetupItem } from "./setup.js";
@@ -46,6 +47,8 @@ export interface SnapshotInput {
   setup: SetupItem[];
   /** The receipts of the night. Older nights have none. */
   receipts?: Receipt[];
+  /** Whether the log's chain is whole. Absent when there is no log. */
+  logCheck?: ChainCheck;
 }
 
 export interface PipelineStep {
@@ -877,6 +880,12 @@ function healthOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive[
     missing.length === 0
       ? [{ ok: true, text: "Setup complete", help: null }]
       : missing.map(({ label, help }) => ({ ok: false, text: `${label}: missing`, help }));
+  const { logCheck } = input;
+  if (logCheck && logCheck.lines > 0) {
+    const text = logCheck.intact ? "Log intact" : `Log ${describeChain(logCheck)}`;
+    const help = logCheck.firstBad === null ? null : "Someone or something changed the log. Check it with npm run verify-log.";
+    chips.push({ ok: logCheck.intact || (!logCheck.chained && logCheck.firstBad === null), text, help });
+  }
   const flaky = input.entries.filter(({ step }) => step === "flaky");
   if (flaky.length > 0) {
     const which = flaky.map(({ pr, fields }) => `#${pr} ${fields.check ?? ""} (${fields.result ?? ""})`);
