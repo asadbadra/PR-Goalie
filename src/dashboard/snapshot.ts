@@ -666,6 +666,7 @@ const ASIDE: AsideReason[] = [
   { kind: "gate", label: "Quality gate", short: "quality gate", hint: "SonarQube's gate failed, or its result never came.", matches: /SonarQube/, always: true },
   { kind: "other", label: "Other reasons", short: "other", hint: "Look at the pull request's comment for the reason.", matches: /./, always: false },
 ];
+const BUDGET_FIRST = /^repair budget used/;
 /** The order the reasons are shown in, which is not the order they are tested in. */
 const ASIDE_SHOWN = ["conflicts", "gate", "guard-rule", "guard-reviewer", "budget", "builder", "other"];
 
@@ -910,10 +911,10 @@ function kpisOf(
   current: Snapshot["current"],
 ): Kpi[] {
   const count = (state: CellState) => cells.filter((cell) => cell.state === state).length;
+  // Every group that is not empty, so that the numbers add up to the card's.
   const reasons = aside
     .filter(({ prs }) => prs.length > 0)
     .sort((a, b) => b.prs.length - a.prs.length)
-    .slice(0, 2)
     .map(({ kind, prs }) => `${prs.length} ${ASIDE.find((reason) => reason.kind === kind)!.short}`);
   const working = bees.find(({ state }) => state === "Working");
   const next = queue?.find(({ status }) => status === "pending")?.pr;
@@ -1096,7 +1097,10 @@ function asideOf(results: PrResult[], repo: string | null): AsideGroup[] {
   const groups = ASIDE.map(({ kind, label, hint }) => ({ kind, label, hint, prs: [] as AsideGroup["prs"] }));
   for (const { pr, verdict, reason } of results) {
     if (verdict !== "needs-human") continue;
-    const index = ASIDE.findIndex(({ matches }) => matches.test(reason));
+    // A reason that starts with the budget is about the budget, whatever else it mentions.
+    const index = BUDGET_FIRST.test(reason)
+      ? ASIDE.findIndex(({ kind }) => kind === "budget")
+      : ASIDE.findIndex(({ matches }) => matches.test(reason));
     groups[index]!.prs.push({ pr, link: link(repo, pr) });
   }
   return groups

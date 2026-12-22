@@ -26,6 +26,8 @@ body {
     var(--bg);
   color: var(--text); min-height: 100vh; overflow-x: hidden;
 }
+/* not in the design: a class with its own display must not show a hidden element */
+[hidden] { display: none !important; }
 button, select { font: inherit; color: inherit; background: none; border: none; }
 button { cursor: pointer; }
 /* not in the design: focus is visible on every control, links and the stage's bees too */

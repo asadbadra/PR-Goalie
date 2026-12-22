@@ -90,7 +90,11 @@ describe("main, serving", () => {
     };
     expect(await ask("GET", "/")).toMatchObject({ status: 200, body: expect.stringContaining("<title>") });
     expect(await ask("GET", "/app.js")).toMatchObject({ status: 200, body: expect.stringContaining("textContent") });
-    expect((await ask("GET", "/app.css")).status).toBe(200);
+    // A badge with nothing to say is hidden, and the design's display rules must not show it anyway.
+    expect((await ask("GET", "/app.css")).body).toContain("[hidden] { display: none !important; }");
+    const page = (await ask("GET", "/")).body;
+    expect(page).toMatch(/id="stageBadge" hidden/);
+    expect(page).toMatch(/id="inspBadge" hidden/);
     expect(await ask("GET", "/app.js")).toMatchObject({ body: expect.not.stringContaining("base64") });
     for (const bee of ["queen", "scout", "nurse", "builder", "guard", "dancer"]) {
       const response = { writeHead: vi.fn(), end: vi.fn() };

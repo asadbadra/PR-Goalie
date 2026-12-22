@@ -121,6 +121,14 @@ describe("the stage", () => {
     expect(hiveOf().bees[4]?.text).toBe("Will write the morning report at 03:00 UTC.");
   });
 
+  it("has no bee at work and nothing in flight once the night has finished", () => {
+    const finished = hiveOf({ night: { ...night, finishedAt: stamp(590) } });
+    expect(finished.bees.filter(({ state }) => state === "Working")).toEqual([]);
+    expect(finished.rooms.some(({ state }) => state === "Working")).toBe(false);
+    expect(finished.flight).toBeNull();
+    expect(finished.inHand).toBeNull();
+  });
+
   it("flies the pill along the latest handoff of the cell in hand", () => {
     expect(hiveOf().flight).toEqual({ pr: 3, from: "nurse", to: "builder" });
     const back = hiveOf(withLog([590, "pr=3 step=handoff from=reviewer to=fixer reason=again"]));
@@ -328,6 +336,28 @@ describe("set aside for you", () => {
       ["other", [18]],
     ]);
     expect(hiveOf().aside[0]).toMatchObject({ label: "Unresolved merge conflicts", hint: expect.any(String) });
+  });
+
+  it("puts a reason that starts with the budget under the budget, even when it mentions conflicts", () => {
+    const set = [
+      ...Array.from({ length: 16 }, (_, index) => human(60 + index, "conflicts with main are unresolved")),
+      ...[93, 94, 95].map((pr) => human(pr, "repair budget used; conflicts with main are unresolved")),
+      human(80, "the SonarQube gate failed: new_bugs is 1 (threshold 0)"),
+      human(81, "the SonarQube gate failed: new_coverage is 40 (threshold 80)"),
+      human(82, "the Reviewer vetoed the repair: It hides the bug."),
+    ];
+    const hive = hiveOf({ results: set, repo: null });
+    const counts = Object.fromEntries(hive.aside.map(({ kind, prs }) => [kind, prs.map(({ pr }) => pr)]));
+    expect(counts.conflicts).toHaveLength(16);
+    expect(counts.budget).toEqual([93, 94, 95]);
+    expect(counts.gate).toEqual([80, 81]);
+    expect(counts["guard-reviewer"]).toEqual([82]);
+    expect(hive.kpis[1]).toMatchObject({
+      value: 22,
+      hint: "16 conflicts · 3 budget used · 2 quality gate · 1 Reviewer veto",
+    });
+    const added = hive.kpis[1]!.hint.split(" · ").reduce((sum, part) => sum + Number.parseInt(part, 10), 0);
+    expect(added).toBe(22);
     const quiet = hiveOf().aside;
     expect(quiet.map(({ kind }) => kind)).not.toContain("other");
     expect(quiet.every(({ prs }) => prs.length === 0)).toBe(true);
