@@ -323,6 +323,7 @@ describe("set aside for you", () => {
       human(15, "the Reviewer vetoed the repair: It hides the bug."),
       human(16, "repair budget used; failing on the pull request but not on main: lint"),
       human(17, "the repair gave up after 3 attempts, still failing: lint"),
+      human(19, "tirion is not on PATH, so no repair was tried; failing on the pull request but not on main: lint"),
       human(18, "could not be processed: boom"),
     ];
     const groups = hiveOf({ results: set, repo: null }).aside.map(({ kind, prs }) => [kind, prs.map(({ pr }) => pr)]);
@@ -332,7 +333,7 @@ describe("set aside for you", () => {
       ["guard-rule", [14]],
       ["guard-reviewer", [15]],
       ["budget", [16]],
-      ["builder", [17]],
+      ["builder", [17, 19]],
       ["other", [18]],
     ]);
     expect(hiveOf().aside[0]).toMatchObject({ label: "Unresolved merge conflicts", hint: expect.any(String) });

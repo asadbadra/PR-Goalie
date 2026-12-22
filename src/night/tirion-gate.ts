@@ -12,7 +12,11 @@ export interface TirionGateOptions {
   now: () => number;
   /** The real Tirion. */
   run: RunTirion;
+  /** Whether the tirion program was found. Default true. */
+  available?: boolean;
 }
+
+export const NO_TIRION = "tirion is not on PATH, so no repair was tried";
 
 const HOUR_MS = 60 * 60 * 1000;
 const PAUSE_MS = 30 * 60 * 1000;
@@ -50,6 +54,7 @@ export function createTirionGate(options: TirionGateOptions): TirionGate {
 
   function findObstacle(): string | undefined {
     if (mode === "off") return "repairs are switched off";
+    if (mode === "real" && options.available === false) return NO_TIRION;
     if (now() >= state.deadline) return "the night ended before the repair";
     if (now() < state.pausedUntil) return "repairs are paused: Tirion's account cannot be used now";
     const isUsedUp =

@@ -13,6 +13,7 @@ const GATE_TEXT = {
   failed: "quality gate failed",
   none: "no quality gate",
   timeout: "not analysed",
+  skipped: "gate skipped, no SONAR_PROJECT_KEY",
 } as const;
 
 /** The evidence for a verdict, as the crew's comment on the pull request. */

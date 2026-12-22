@@ -22,6 +22,8 @@ import {
 } from "./steps.js";
 import { removeLocks, startBranch, syncPr } from "./sync.js";
 
+import { GATE_SKIPPED } from "../judge/rules.js";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_ISSUES = 100;
 
@@ -209,6 +211,8 @@ async function readSonar(
   published: PublishRecord | null,
 ): Promise<SonarRecord | null> {
   if (published === null) return null;
+  // Without a project there is no gate to wait for. Marked skipped, so it can never count as passed.
+  if (projectKey === null) return { gate: { status: "skipped", failedConditions: [] }, issues: [] };
   const { repairPr: number, sha } = published;
   const notAnalysed: SonarRecord = { gate: { status: "timeout", failedConditions: [] }, issues: [] };
   try {
@@ -236,5 +240,6 @@ function describePublished(published: PublishRecord | null): LogFields {
 function describeSonar(sonar: SonarRecord | null): LogFields {
   if (sonar === null) return { result: "skipped" };
   const { status } = sonar.gate;
+  if (status === "skipped") return { result: "skipped", reason: GATE_SKIPPED };
   return { result: status === "timeout" ? "not-analysed" : status, issues: sonar.issues.length };
 }

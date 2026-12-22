@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { functionModel, type ScriptedReply, withCallBudget } from "@future-agi/omega-core/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type NightDeps, openNight } from "../../src/night/night.js";
+import { NO_SONAR_NOTICE, NO_TIRION_NOTICE, type NightDeps, openNight } from "../../src/night/night.js";
 import type { Settings } from "../../src/night/settings.js";
 import type { SonarClient } from "../../src/tools/sonar.js";
 import type { TirionResult } from "../../src/tools/tirion.js";
@@ -396,6 +396,50 @@ describe("repairs", () => {
     // A real night on the same date does the work, in a folder of its own.
     await night.run();
     expect(night.runFile("report.md", "2026-12-21-2")).toContain("| repaired | 1 | #1 |");
+  });
+
+  it("skip the gate without SONAR_PROJECT_KEY, say so everywhere, and never call a pull request ready on it", async () => {
+    const night = setup();
+    const asked = vi.fn(async () => ({ status: "analysed" as const, analysisDate: "today" }));
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    night.target.openPr({ "src/two.txt": "BAD\n" });
+    await night.run({ projectKey: null }, { sonar: { ...night.sonar, waitForAnalysis: asked } });
+    expect(asked).not.toHaveBeenCalled();
+    expect(night.verdicts()).toEqual({ 1: "ready", 2: "repaired" });
+    for (const pr of [1, 2]) {
+      expect(night.reasonOf(pr)).toContain("the SonarQube gate was skipped: SONAR_PROJECT_KEY is not set");
+      expect(night.reasonOf(pr)).not.toMatch(/gate passed/);
+    }
+    expect(night.logLines(/pr=1 step=sonar /)[0]).toContain("result=skipped");
+    expect(night.logLines(/pr=2 step=resonar /)[0]).toContain("result=skipped");
+    expect(night.logLines(/note="FALLBACK: SONAR_PROJECT_KEY/)).toHaveLength(1);
+    expect(night.runFile("report.md").split("\n")[0]).toContain(NO_SONAR_NOTICE);
+    expect(night.target.pr(1).comments[0]?.body).toContain("gate skipped, no SONAR_PROJECT_KEY");
+    expect(JSON.parse(night.runFile("receipts/pr-1.json"))).toMatchObject({ sonar: { status: "skipped" } });
+  });
+
+  it("try no repair without tirion on PATH, and set aside the pull requests that need one", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    night.target.openPr({ "src/two.txt": "BAD\n" });
+    await night.run({}, { tirionAvailable: false });
+    expect(night.tirionTasks).toEqual([]);
+    expect(night.verdicts()).toEqual({ 1: "ready", 2: "needs-human" });
+    expect(night.reasonOf(2)).toContain("tirion is not on PATH, so no repair was tried");
+    expect(night.logLines(/pr=2 step=tirion result=not-started/)[0]).toContain("tirion is not on PATH");
+    expect(night.logLines(/note="FALLBACK: tirion is not on PATH/)).toHaveLength(1);
+    expect(night.logLines(/Tirion is real/)).toEqual([]);
+    expect(night.runFile("report.md").split("\n")[0]).toContain(NO_TIRION_NOTICE);
+    expect(night.target.pr(2).comments[0]?.body).toContain(NO_TIRION_NOTICE);
+  });
+
+  it("has no fallback notice when everything is set", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    await night.run({}, { tirionAvailable: true });
+    expect(night.logLines(/FALLBACK/)).toEqual([]);
+    expect(night.runFile("report.md")).not.toContain("FALLBACK");
+    expect(night.reasonOf(1)).toBe("nothing blocks it, and the crew changed no code");
   });
 
   it("do not resolve a conflict once the budget is used", async () => {

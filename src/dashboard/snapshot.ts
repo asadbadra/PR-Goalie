@@ -662,7 +662,7 @@ const ASIDE: AsideReason[] = [
   { kind: "guard-rule", label: "Refused by a Guard rule", short: "Guard rule", hint: "The repair weakened a check, so plain rules turned it down.", matches: /the Guard's rule refused/, always: true },
   { kind: "guard-reviewer", label: "Refused by the Reviewer", short: "Reviewer veto", hint: "The Guard's Reviewer did not approve the repair.", matches: /Reviewer vetoed/, always: true },
   { kind: "budget", label: "Repair budget used", short: "budget used", hint: "No Builder run was left for these tonight.", matches: /repair budget used/, always: true },
-  { kind: "builder", label: "Builder run failed", short: "Builder failed", hint: "The repair gave up, or Tirion could not run.", matches: /repair gave up|Tirion's account|repairs are paused|repairs are switched off|the repair (changed|deleted|removed)/, always: true },
+  { kind: "builder", label: "Builder run failed", short: "Builder failed", hint: "The repair gave up, or Tirion could not run.", matches: /repair gave up|Tirion's account|tirion is not on PATH|repairs are paused|repairs are switched off|the repair (changed|deleted|removed)/, always: true },
   { kind: "gate", label: "Quality gate", short: "quality gate", hint: "SonarQube's gate failed, or its result never came.", matches: /SonarQube/, always: true },
   { kind: "other", label: "Other reasons", short: "other", hint: "Look at the pull request's comment for the reason.", matches: /./, always: false },
 ];

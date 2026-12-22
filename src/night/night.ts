@@ -41,6 +41,8 @@ export interface NightDeps {
   sleep?: (ms: number) => Promise<unknown>;
   stateDir?: string;
   runsDir?: string;
+  /** Whether the tirion program is on PATH. Default true; the command line looks. */
+  tirionAvailable?: boolean;
 }
 
 export interface Night {
@@ -64,6 +66,10 @@ const NOTICES: Record<TirionMode, string | undefined> = {
 };
 
 const NO_MODEL = "The agents ran without a model: plain rules took their place.";
+export const NO_TIRION_NOTICE =
+  "FALLBACK: tirion is not on PATH, so no repair was tried; pull requests that need one are set aside for you.";
+export const NO_SONAR_NOTICE =
+  "FALLBACK: SONAR_PROJECT_KEY is not set, so the SonarQube gate steps were skipped; no pull request is called ready on gate grounds.";
 
 /** Prepares a night, or takes up the one that was interrupted. Bad settings make it throw here. */
 export async function openNight(settings: Settings, deps: NightDeps = {}): Promise<Night> {
@@ -94,7 +100,12 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
   // Read by Omega whenever it starts a run.
   env.OMEGA_TRACE_FILE ??= traceFilePath(state.folder, runsDir);
 
-  const notice = NOTICES[settings.tirion];
+  const noTirion = settings.tirion === "real" && deps.tirionAvailable === false;
+  const fallbacks = [noTirion && NO_TIRION_NOTICE, settings.projectKey === null && NO_SONAR_NOTICE].filter(
+    (text): text is string => typeof text === "string",
+  );
+  // In the report's first line and in every comment. Unset on a night with everything set up.
+  const notice = [NOTICES[settings.tirion], ...fallbacks].filter(Boolean).join(" ") || undefined;
   const stopping = new AbortController();
   const github = createGitHub(guardGh(repo, deps.gh ?? runGh));
   const repoUrl = urlOf(repo);
@@ -114,6 +125,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     limits,
     log,
     now,
+    available: !noTirion,
     run:
       deps.runTirion ??
       ((task, checkout) =>
@@ -217,7 +229,10 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     } else {
       log.started({ queued: pending + in_progress });
     }
-    log.note(notice ?? "Tirion is real: repairs are made");
+    const modeNotice = NOTICES[settings.tirion];
+    if (modeNotice !== undefined) log.note(modeNotice);
+    else if (!noTirion) log.note("Tirion is real: repairs are made");
+    for (const fallback of fallbacks) log.note(fallback);
     if (model === undefined) log.note(NO_MODEL);
   }
 

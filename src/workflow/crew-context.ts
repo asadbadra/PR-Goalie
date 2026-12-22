@@ -29,8 +29,8 @@ export interface CrewContext {
   checkout: string;
   /** The night's folder. */
   runDir: string;
-  /** The SonarQube project. */
-  projectKey: string;
+  /** The SonarQube project, or null when none is set: then the gate steps are skipped. */
+  projectKey: string | null;
   author: { name: string; email: string };
   main: () => MainState;
   pullRequest: (pr: number) => OpenPr;
