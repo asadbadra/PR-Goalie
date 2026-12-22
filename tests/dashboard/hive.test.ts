@@ -3,7 +3,9 @@ import { beeName, hiveName } from "../../src/dashboard/hive.js";
 import type { ChainCheck } from "../../src/log/chain.js";
 import { parseLog } from "../../src/dashboard/parse-log.js";
 import { buildSnapshot, durationText } from "../../src/dashboard/snapshot.js";
+import type { MergeAdvice } from "../../src/night/merge-order.js";
 import type { PrResult } from "../../src/types.js";
+import type { Receipt } from "../../src/workflow/receipt.js";
 import { input, logOf, night, results, stamp, T0, withLog } from "./fixture.js";
 
 const hiveOf = (...changes: Parameters<typeof input>) => buildSnapshot(input(...changes)).hive;
@@ -437,5 +439,120 @@ describe("hive memory and stores", () => {
     const once = hiveOf(withLog([595, "resumed skipped=2 resuming_pr=3 resuming_step=sonar"])).health.chips;
     expect(once[1]?.text).toBe("Restarted 1 time, last at #3 (sonar), nothing lost");
     expect(hiveOf({ night: null, entries: [], folder: null }).health.meters[2]?.used).toBe(0);
+  });
+});
+
+describe("the morning report", () => {
+  const finishedNight = { night: { ...night, finishedAt: stamp(590) } };
+
+  it("keeps its button off while the night runs, and says when the report is due", () => {
+    const { button, final, link } = hiveOf().report;
+    expect(button).toEqual({
+      label: "Morning report · due 03:00",
+      tone: "off",
+      enabled: false,
+      title: "The Dancer writes it at 03:00 UTC. Shift-click for a preview so far.",
+    });
+    expect(final).toBe(false);
+    expect(link).toBeNull();
+    const none = hiveOf({ entries: [], results: [], queue: null, night: null, folder: null }).report;
+    expect(none.button).toMatchObject({ tone: "off", enabled: false, title: "No night has run yet." });
+  });
+
+  it("turns the button gold once the night has finished and the report is written", () => {
+    const written = hiveOf({ ...finishedNight, reportAt: "2026-12-21T21:09:00.000Z" }).report;
+    expect(written.button).toEqual({ label: "Morning report", tone: "gold", enabled: true, title: "Written at 21:09 UTC." });
+    expect(written).toMatchObject({ final: true, link: "/report.md" });
+    const unwritten = hiveOf(finishedNight).report;
+    expect(unwritten.button).toMatchObject({ tone: "plain", enabled: true });
+    expect(unwritten.link).toBeNull();
+  });
+
+  it("has the date, the repository and the three numbers", () => {
+    const more = [...results, human(3, "conflicts with main are unresolved")];
+    expect(hiveOf({ results: more }).report.headline).toEqual({
+      date: "2026-12-21", repo: "acme/widgets", reviewed: 3, ready: 2, needYou: 1,
+    });
+  });
+
+  it("lists what can be merged, what the crew mended, and what needs you, by reason", () => {
+    const more = [...results, human(3, "conflicts with main are unresolved"), human(4, "the Reviewer vetoed the repair: no")];
+    const report = hiveOf({ results: more }).report;
+    expect(report.ready.prs).toEqual([
+      { pr: 1, link: "https://github.com/acme/widgets/pull/1", repaired: false },
+      { pr: 2, link: "https://github.com/acme/widgets/pull/2", repaired: true },
+    ]);
+    expect(report.ready.mergeOrder).toBeNull();
+    expect(report.repaired).toEqual([
+      { pr: 2, link: "https://github.com/acme/widgets/pull/2", fixed: "nothing blocks it after the crew's repair" },
+    ]);
+    expect(report.needsYou.map(({ kind, prs }) => [kind, prs.map(({ pr }) => pr)])).toEqual([
+      ["conflicts", [3]],
+      ["guard-reviewer", [4]],
+    ]);
+    expect(report.needsYou[0]?.prs[0]?.link).toBe("https://github.com/acme/widgets/pull/3");
+    expect(report.lessons).toEqual([{ pr: 2, text: expect.stringContaining("unused variable"), usedBy: [] }]);
+  });
+
+  it("says what was fixed from the diagnosis and the repair's size, else from the handoff", () => {
+    const receipt = {
+      pr: 2,
+      diagnosis: { cause: "pr-bug", summary: "An unused variable broke lint.", repairable: true, evidence: [] },
+      repair: { status: "repaired", reason: "", attempts: 1, files: 1, linesAdded: 0, linesRemoved: 1 },
+    } as unknown as Receipt;
+    expect(hiveOf({ receipts: [receipt] }).report.repaired[0]?.fixed).toBe("An unused variable broke lint. (1 file, +0 -1)");
+    const handoff = { from: "diagnoser", to: "fixer", reason: "pr-bug: unused" };
+    const handedOver = [results[0]!, { ...results[1]!, handoffs: [handoff] }] as PrResult[];
+    expect(hiveOf({ results: handedOver }).report.repaired[0]?.fixed).toBe("pr-bug: unused");
+  });
+
+  it("has the merge-order advice once the night is over", () => {
+    const mergeOrder = { prs: [1, 2], pairsChecked: 1, capped: null, conflicts: [[1, 2]], free: [], groups: [[1, 2]], order: [1, 2] } as MergeAdvice;
+    expect(hiveOf({ mergeOrder }).report.ready.mergeOrder).toBeNull();
+    const report = hiveOf({ ...finishedNight, mergeOrder }).report;
+    expect(report.ready.mergeOrder?.summary).toBe("0 of 2 can be merged in any order.");
+  });
+
+  it("gives the night in numbers, with flaky checks, the log and every fallback in force", () => {
+    const numbers = (hive: ReturnType<typeof hiveOf>) =>
+      Object.fromEntries(hive.report.numbers.map(({ label, value }) => [label, value]));
+    expect(numbers(hiveOf())).toEqual({
+      Started: "2026-12-21 21:00 UTC",
+      Ended: "still running",
+      Duration: "10 min",
+      Restarts: "0",
+      "Tirion runs": "1 of 20",
+      "Model calls": "3 of 1500",
+      "Flaky checks": "none",
+      Log: "not checked",
+      "Fallbacks in force": "none",
+    });
+    const busy = hiveOf({
+      ...withLog(
+        [590, 'pr=3 step=flaky check=lint result="failed 1 of 3 runs"'],
+        [591, 'note="FALLBACK: tirion is not on PATH, so no repair was tried."'],
+        [592, 'note="FALLBACK: tirion is not on PATH, so no repair was tried."'],
+        [593, "resumed skipped=2"],
+      ),
+      night: { ...night, finishedAt: stamp(600) },
+      logCheck: { lines: 30, chained: true, intact: true, firstBad: null } as ChainCheck,
+    });
+    expect(numbers(busy)).toMatchObject({
+      Ended: "2026-12-21 21:10 UTC",
+      Duration: "10 min",
+      Restarts: "1",
+      "Flaky checks": "#3 lint (failed 1 of 3 runs)",
+      Log: "intact",
+      "Fallbacks in force": "FALLBACK: tirion is not on PATH, so no repair was tried.",
+    });
+  });
+
+  it("has empty sections for a night with nothing in it", () => {
+    const report = hiveOf({ results: [], entries: parseLog(logOf([0, "started queued=0"])), queue: [] }).report;
+    expect(report.ready.prs).toEqual([]);
+    expect(report.repaired).toEqual([]);
+    expect(report.needsYou).toEqual([]);
+    expect(report.lessons).toEqual([]);
+    expect(report.headline).toMatchObject({ reviewed: 0, ready: 0, needYou: 0 });
   });
 });

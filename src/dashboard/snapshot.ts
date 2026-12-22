@@ -290,6 +290,22 @@ export interface Kpi {
   filter: CellState | null;
 }
 
+export interface ReportView {
+  /** `gold` once the night is over and report.md is written. */
+  button: { label: string; tone: "off" | "plain" | "gold"; enabled: boolean; title: string };
+  /** The night is over. Before that the view is a preview, marked "so far". */
+  final: boolean;
+  /** The raw report.md, once it is written. */
+  link: string | null;
+  headline: { date: string | null; repo: string | null; reviewed: number; ready: number; needYou: number };
+  ready: { prs: { pr: number; link: string | null; repaired: boolean }[]; mergeOrder: { summary: string; groups: string[] } | null };
+  repaired: { pr: number; link: string | null; fixed: string }[];
+  /** Only the reasons that hold a pull request. */
+  needsYou: AsideGroup[];
+  lessons: { pr: number; text: string; usedBy: number[] }[];
+  numbers: { label: string; value: string }[];
+}
+
 export interface Hive {
   /** The pill in the app bar: one word, a tone for its colour, and what it means. */
   status: { word: string; tone: StatusTone; detail: string | null };
@@ -318,6 +334,8 @@ export interface Hive {
   memory: { pr: number; text: string; usedBy: number[] }[];
   /** Shown once the night has finished. */
   mergeOrder: { summary: string; groups: string[]; order: number[] } | null;
+  /** The morning report view, and the button that opens it. */
+  report: ReportView;
   health: {
     chips: { ok: boolean; text: string; help: string | null }[];
     meters: { label: string; used: number; limit: number; text: string }[];
@@ -698,6 +716,11 @@ function hiveOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive {
   const dancer = dancerOf(input, snapshot);
   const bees = beesOf(rooms, dancer.text);
   const aside = asideOf(results, repo);
+  const memory = memoryOf(snapshot);
+  const mergeOrder =
+    night.status === "finished" && input.mergeOrder
+      ? { ...describeMergeOrder(input.mergeOrder), order: input.mergeOrder.order }
+      : null;
 
   return {
     status: statusWordOf(snapshot),
@@ -716,11 +739,9 @@ function hiveOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive {
     rooms,
     dancer,
     aside,
-    memory: memoryOf(snapshot),
-    mergeOrder:
-      night.status === "finished" && input.mergeOrder
-        ? { ...describeMergeOrder(input.mergeOrder), order: input.mergeOrder.order }
-        : null,
+    memory,
+    mergeOrder,
+    report: reportOf(input, snapshot, { cells, aside, memory, mergeOrder }),
     health: healthOf(input, snapshot),
   };
 }
@@ -1156,6 +1177,100 @@ function healthOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive[
       meter("Builder runs", budgets.tirionNight),
       meter("Model calls", budgets.modelCalls),
       { label: "Time used", used: usedMin, limit: limitMin, text: durationText(usedMin * 60) },
+    ],
+  };
+}
+
+/** Notes the night writes when it runs with less than everything: a dry run, no model, a fallback. */
+const FALLBACK_NOTE = /^(FALLBACK: |DRY RUN |The agents ran without a model)/;
+
+function reportButtonOf(input: SnapshotInput, { night }: Omit<Snapshot, "hive">): ReportView["button"] {
+  const label = "Morning report";
+  if (night.status === "none") return { label, tone: "off", enabled: false, title: "No night has run yet." };
+  if (night.status === "finished") {
+    return input.reportAt
+      ? { label, tone: "gold", enabled: true, title: `Written at ${clock(Date.parse(input.reportAt))} UTC.` }
+      : { label, tone: "plain", enabled: true, title: "The night is over, but report.md is not written yet." };
+  }
+  const due = night.deadline ? clock(Date.parse(night.deadline)) : null;
+  return {
+    label: due ? `${label} · due ${due}` : label,
+    tone: "off",
+    enabled: false,
+    title: `${due ? `The Dancer writes it at ${due} UTC.` : "The Dancer writes it when the night ends."} Shift-click for a preview so far.`,
+  };
+}
+
+/** What the crew mended, in one line: the Nurse's diagnosis, else the handoff to the Builder, and the size. */
+function fixedOf(result: PrResult, receipt: Receipt | undefined): string {
+  const handoff = result.handoffs?.find(({ to }) => to === "fixer");
+  const what = receipt?.diagnosis?.summary || handoff?.reason || result.reason;
+  const repair = receipt?.repair;
+  if (!repair) return what;
+  const size = `${plural(repair.files ?? 0, "file", "files")}, +${repair.linesAdded ?? 0} -${repair.linesRemoved ?? 0}`;
+  return `${what} (${size})`;
+}
+
+function reportOf(
+  input: SnapshotInput,
+  snapshot: Omit<Snapshot, "hive">,
+  parts: { cells: Cell[]; aside: AsideGroup[]; memory: Hive["memory"]; mergeOrder: Hive["mergeOrder"] },
+): ReportView {
+  const { night, budgets } = snapshot;
+  const { cells, aside, memory, mergeOrder } = parts;
+  const byPr = new Map(input.results.map((result) => [result.pr, result]));
+  const count = (state: CellState) => cells.filter((cell) => cell.state === state).length;
+  const good = cells.filter(({ state }) => state === "ready" || state === "repaired");
+  const receipt = (pr: number) => input.receipts?.find((one) => one.pr === pr);
+
+  const started = night.startedAt ? Date.parse(night.startedAt) : null;
+  const finished = input.night?.finishedAt ? Date.parse(input.night.finishedAt) : null;
+  const stamp = (ms: number) => `${iso(ms).slice(0, 10)} ${clock(ms)} UTC`;
+  const flaky = input.entries
+    .filter(({ step }) => step === "flaky")
+    .map(({ pr, fields }) => `#${pr} ${fields.check ?? "a check"} (${fields.result ?? "flaky"})`);
+  const fallbacks = [
+    ...new Set(
+      input.entries
+        .filter(({ kind, fields }) => kind === "note" && FALLBACK_NOTE.test(fields.note ?? ""))
+        .map(({ fields }) => fields.note!),
+    ),
+  ];
+  const { logCheck } = input;
+  let log = "not checked";
+  if (logCheck && logCheck.lines > 0) log = logCheck.intact ? "intact" : describeChain(logCheck);
+  const meter = ({ used, limit }: Meter) => `${used} of ${limit}`;
+
+  return {
+    button: reportButtonOf(input, snapshot),
+    final: night.status === "finished",
+    link: input.reportAt ? "/report.md" : null,
+    headline: {
+      date: night.folder,
+      repo: night.repo,
+      reviewed: count("ready") + count("repaired") + count("human") + count("outdated"),
+      ready: good.length,
+      needYou: count("human"),
+    },
+    ready: {
+      prs: good.map(({ pr, state, link: url }) => ({ pr, link: url, repaired: state === "repaired" })),
+      mergeOrder: mergeOrder ? { summary: mergeOrder.summary, groups: mergeOrder.groups } : null,
+    },
+    repaired: cells
+      .filter(({ state }) => state === "repaired")
+      .map(({ pr, link: url }) => ({ pr, link: url, fixed: fixedOf(byPr.get(pr)!, receipt(pr)) })),
+    needsYou: aside.filter(({ prs }) => prs.length > 0),
+    lessons: memory,
+    numbers: [
+      { label: "Started", value: started === null ? "not yet" : stamp(started) },
+      { label: "Ended", value: finished === null ? "still running" : stamp(finished) },
+      { label: "Duration", value: started === null ? "none" : durationText(((finished ?? input.now) - started) / 1000) },
+      { label: "Restarts", value: String(input.entries.filter(({ kind }) => kind === "resumed").length) },
+      { label: "Tirion runs", value: meter(budgets.tirionNight) },
+      { label: "Model calls", value: meter(budgets.modelCalls) },
+      { label: "Flaky checks", value: flaky.length === 0 ? "none" : flaky.join(", ") },
+      { label: "Log", value: log },
+      { label: "Fallbacks in force", value: fallbacks.length === 0 ? "none" : fallbacks.join(" ") },
     ],
   };
 }
