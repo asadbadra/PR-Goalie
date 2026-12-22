@@ -11,9 +11,11 @@
     "lint": "eslint src tests --max-warnings 0",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "start": "node dist/index.js",
+    "setup": "tsc && node dist/setup/main.js",
+    "start": "npm run build && node --env-file-if-exists=.env dist/start.js",
+    "night": "npm run build && node --env-file-if-exists=.env dist/index.js",
     "mirror": "tsc && node dist/tools/mirror-cli.js",
-    "dashboard": "npm run build && node dist/dashboard/main.js",
+    "dashboard": "npm run build && node --env-file-if-exists=.env dist/dashboard/main.js",
     "verify-log": "tsc && node dist/log/verify-log.js"
   },
   "dependencies": {

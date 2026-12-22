@@ -44,6 +44,52 @@ export function parseDashboardArgs(args: string[]): DashboardArgs {
   return { run: values.run, port, hours, help: values.help };
 }
 
+export interface Dashboard {
+  url: string;
+  /** Stops listening. Safe to call more than once. */
+  close(): Promise<void>;
+}
+
+/** Serves one night's folder (or none yet) at 127.0.0.1. Throws when it cannot listen. */
+export async function startDashboard(options: {
+  runDir: string | null;
+  port: number;
+  hours: number;
+  env?: Record<string, string | undefined>;
+}): Promise<Dashboard> {
+  const { runDir, port, hours, env = process.env } = options;
+  const runsDir = resolve("runs");
+  const publicDir = new URL("./public/", import.meta.url);
+  const snapshot = createSource({ runDir, runsDir, stateRoot: join(process.cwd(), "state"), hours, env });
+  const redact = createRedactor(env);
+  const readOr = <Value>(read: () => Value): Value | undefined => {
+    try {
+      return read();
+    } catch {
+      return undefined;
+    }
+  };
+  const server = await startServer(port, (method, url) =>
+    handleRequest(method, url, {
+      snapshot,
+      redact,
+      readBee: (name) => readOr(() => readFileSync(fileURLToPath(new URL(`bees/${name}.png`, publicDir)))),
+      readReport: () => (runDir === null ? undefined : readOr(() => readFileSync(join(runDir, "report.md"), "utf8"))),
+      readPublic: (name) => readOr(() => readFileSync(fileURLToPath(new URL(name, publicDir)), "utf8")),
+    }),
+  );
+  let closing: Promise<void> | undefined;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    close: () => {
+      closing ??= new Promise((done) => {
+        server.close(() => done());
+      });
+      return closing;
+    },
+  };
+}
+
 /** Starts the dashboard, and returns an exit code only when it cannot start. */
 export async function main(args: string[]): Promise<number | undefined> {
   let options: DashboardArgs;
@@ -58,52 +104,16 @@ export async function main(args: string[]): Promise<number | undefined> {
     return 0;
   }
 
-  const runsDir = resolve("runs");
-  const runDir = options.run === undefined ? await newestRun(runsDir) : resolve(options.run);
-  const publicDir = new URL("./public/", import.meta.url);
-  const snapshot = createSource({
-    runDir,
-    runsDir,
-    stateRoot: join(process.cwd(), "state"),
-    hours: options.hours,
-    env: process.env,
-  });
-  const redact = createRedactor(process.env);
+  const runDir = options.run === undefined ? await newestRun(resolve("runs")) : resolve(options.run);
+  let dashboard: Dashboard;
   try {
-    await startServer(options.port, (method, url) =>
-      handleRequest(method, url, {
-        snapshot,
-        redact,
-        readBee: (name) => {
-          try {
-            return readFileSync(fileURLToPath(new URL(`bees/${name}.png`, publicDir)));
-          } catch {
-            return undefined;
-          }
-        },
-        readReport: () => {
-          if (runDir === null) return undefined;
-          try {
-            return readFileSync(join(runDir, "report.md"), "utf8");
-          } catch {
-            return undefined;
-          }
-        },
-        readPublic: (name) => {
-          try {
-            return readFileSync(fileURLToPath(new URL(name, publicDir)), "utf8");
-          } catch {
-            return undefined;
-          }
-        },
-      }),
-    );
+    dashboard = await startDashboard({ runDir, port: options.port, hours: options.hours });
   } catch (error) {
     console.error(`The dashboard could not start: ${error instanceof Error ? error.message : String(error)}`);
     return 1;
   }
   const where = runDir === null ? "no night has run yet" : runDir;
-  console.log(`Dashboard for ${where}: open http://127.0.0.1:${options.port}`);
+  console.log(`Dashboard for ${where}: open ${dashboard.url}`);
   return undefined;
 }
 
