@@ -100,7 +100,7 @@ export async function runTirion(
         "--result-file", resultFile,
         "--timeout", String(timeoutSec),
         "--max-model-requests", String(options.maxModelRequests ?? 40),
-        "--prompt-permission-mode", "fail-on-ask",
+        "--prompt-permission-mode", "allow-and-record",
       ],
       timeoutMs: (timeoutSec + (options.shutdownGraceSec ?? 60)) * 1000,
     });
