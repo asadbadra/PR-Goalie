@@ -7,8 +7,7 @@ import type { PrResult } from "../../src/types.js";
 import { input, logOf, night, results, stamp, T0, withLog } from "./fixture.js";
 
 const hiveOf = (...changes: Parameters<typeof input>) => buildSnapshot(input(...changes)).hive;
-const headline = (hive: ReturnType<typeof hiveOf>) =>
-  `${hive.headline.before}[${hive.headline.highlight}]${hive.headline.after}`;
+const hero = (hive: ReturnType<typeof hiveOf>) => `${hive.hero.title} | [${hive.hero.lead ?? ""}] ${hive.hero.sub}`;
 
 const human = (pr: number, reason: string): PrResult => ({
   pr,
@@ -36,47 +35,134 @@ describe("the names", () => {
   });
 });
 
-describe("the headline", () => {
-  it("counts a running night", () => {
-    expect(headline(hiveOf())).toBe(
-      "2 of 5 pull requests are done. 1 is ready, 1 was repaired, and []none need you.",
-    );
-    expect(hiveOf().pill).toBe("The hive is working");
+describe("the status and the hero", () => {
+  it("counts a running night, with the bee at work", () => {
+    const hive = hiveOf();
+    expect(hive.status).toEqual({ word: "Working", tone: "ok", detail: null });
+    expect(hero(hive)).toBe("2 of 5 PRs processed | [Builder] is repairing PR #3 · nothing needs your decision.");
+    expect(hive.hero.eyebrow).toMatch(/^Nightly review run · /);
   });
 
-  it("highlights the ones that need you, and counts the outdated", () => {
+  it("counts the ones that need you, and the outdated as processed", () => {
     const more = [...results, human(3, "conflicts with main are unresolved"), { ...human(4, "x"), verdict: "outdated" as const }];
-    expect(headline(hiveOf({ results: more }))).toBe(
-      "4 of 5 pull requests are done. 1 is ready, 1 was repaired, 1 was outdated, and [1 needs you].",
-    );
+    expect(hero(hiveOf({ results: more }))).toMatch(/^4 of 5 PRs processed \| .*1 needs your decision\.$/);
   });
 
-  it("says why and until when for a paused night, and raises the banner", () => {
+  it("says why and until when for a paused night", () => {
     const until = new Date(T0 + 900_000).toISOString();
     const hive = hiveOf({ ...withLog([592, "heartbeat pending=2"]), night: { ...night, pausedUntil: until } });
-    expect(headline(hive)).toMatch(/^Repairs are paused until 21:15 UTC: Tirion's usage limit .* 2 of 5/);
-    expect(hive.alert).toContain("Repairs are paused");
+    expect(hive.status).toMatchObject({ word: "Paused until 21:15", tone: "warn" });
+    expect(hive.status.detail).toMatch(/^Until 21:15 UTC: Tirion's usage limit/);
+    expect(hero(hive)).toMatch(/^2 of 5 PRs processed \| \[Repairs paused\] until 21:15 UTC: Tirion's usage limit/);
   });
 
-  it("speaks of a stale night, and of a finished one", () => {
+  it("speaks of a stale night, a finished one and a stopped one", () => {
     const stale = hiveOf({ now: T0 + 1_000_000 });
-    expect(headline(stale)).toMatch(/^No sign of life for 7 minutes: the night may have stopped\. 2 of 5/);
-    expect(stale.alert).toContain("No heartbeat");
+    expect(stale.status).toMatchObject({ word: "No sign of life", tone: "bad", detail: "No heartbeat for 7 minutes." });
+    expect(hero(stale)).toMatch(/\[No sign of life\] for 7 minutes: the night may have stopped/);
     const finished = hiveOf({ night: { ...night, finishedAt: stamp(590) } });
-    expect(headline(finished)).toMatch(/^The night is over\. 2 of 5/);
-    expect(finished.alert).toBeNull();
+    expect(finished.status).toEqual({ word: "Finished", tone: "done", detail: null });
+    expect(hero(finished)).toBe("2 of 5 PRs processed | [The night is over] nothing needs your decision.");
     const stopped = hiveOf(withLog([590, 'note="stopped by SIGTERM"']));
-    expect(headline(stopped)).toMatch(/^The night was stopped/);
+    expect(stopped.status).toMatchObject({ word: "Stopped", tone: "warn" });
+    expect(hero(stopped)).toMatch(/\[Stopped\] run the same command again/);
   });
 
-  it("has its own sentence before any night, and for an empty comb", () => {
+  it("has its own words before any night, and for an empty comb", () => {
     const none = hiveOf({ entries: [], results: [], queue: null, night: null, folder: null });
-    expect(headline(none)).toBe("No night has run yet. Start one, and this page fills in by itself.[]");
-    expect(none.pill).toBe("No night yet");
+    expect(none.status).toMatchObject({ word: "No night yet", tone: "idle" });
+    expect(none.hero).toMatchObject({ eyebrow: "PR Goalie", title: "No night yet", lead: null });
+    expect(none.window).toBeNull();
+    expect(none.flight).toBeNull();
     const empty = hiveOf({
       results: [], queue: [], now: T0 + 30_000, entries: parseLog(logOf([0, "started queued=0"], [5, "heartbeat"])),
     });
-    expect(headline(empty)).toBe("No pull request is in the comb yet.[]");
+    expect(hero(empty)).toBe("No pull requests yet | [] Between pull requests · nothing needs your decision.");
+  });
+});
+
+describe("the run window and the KPI cards", () => {
+  it("places now between the start and the deadline", () => {
+    const run = hiveOf().window!;
+    expect(run.end).toBe("2026-12-22T03:00:00.000Z");
+    expect(run.percent).toBeGreaterThan(0);
+    expect(run.percent).toBeLessThan(100);
+    expect(run.leftSec).toBeGreaterThan(0);
+  });
+
+  it("counts the four cards, with the two biggest reasons and the next in line", () => {
+    const set = [
+      ...results,
+      human(3, "conflicts with main are unresolved"),
+      human(4, "conflicts with main are unresolved"),
+      human(5, "the SonarQube gate failed: new_bugs is 1 (threshold 0)"),
+    ];
+    const kpis = hiveOf({ results: set }).kpis.map(({ key, value, hint, filter }) => [key, value, hint, filter]);
+    expect(kpis).toEqual([
+      ["merge", 2, "1 passed · 1 repaired", null],
+      ["action", 3, "2 conflicts · 1 quality gate", "human"],
+      ["active", 0, "Builder · PR #3", "now"],
+      ["queued", 0, "Next: PR #4", "wait"],
+    ]);
+    expect(hiveOf().kpis[1]?.hint).toBe("Nothing needs you");
+  });
+});
+
+describe("the stage", () => {
+  it("has the five bees in order, the Builder at work", () => {
+    const bees = hiveOf().bees.map(({ id, name, role, state }) => `${id} ${name} ${role} ${state}`);
+    expect(bees).toEqual([
+      "scout Scout fetch and check Resting",
+      "nurse Nurse Diagnoser Resting",
+      "builder Builder Fixer (Tirion) Working",
+      "guard Guard Reviewer Waiting",
+      "dancer Dancer Reporter Resting",
+    ]);
+    expect(hiveOf().bees[4]?.text).toBe("Will write the morning report at 03:00 UTC.");
+  });
+
+  it("flies the pill along the latest handoff of the cell in hand", () => {
+    expect(hiveOf().flight).toEqual({ pr: 3, from: "nurse", to: "builder" });
+    const back = hiveOf(withLog([590, "pr=3 step=handoff from=reviewer to=fixer reason=again"]));
+    expect(back.flight).toEqual({ pr: 3, from: "guard", to: "builder" });
+    expect(back.handoff).toEqual({ pr: 3, from: "Guard", to: "Builder", reason: "again" });
+    const fresh = hiveOf({ ...withLog([590, "pr=4 step=sync result=merged"]), queue: [{ pr: 4, status: "in_progress" }] });
+    expect(fresh.flight).toEqual({ pr: 4, from: "scout", to: "nurse" });
+  });
+});
+
+describe("the activity", () => {
+  it("tells the events as sentences, newest first, and leaves out heartbeats", () => {
+    const activity = hiveOf().activity;
+    expect(activity.length).toBeGreaterThan(0);
+    expect(activity.length).toBeLessThanOrEqual(20);
+    expect(activity[0]).toEqual({ time: expect.any(String), who: "Nurse", text: "Handed #3 to the Builder: pr-bug: Same unused variable." });
+    expect(activity.at(-1)).toMatchObject({ who: "Queen", text: expect.stringMatching(/^Started the night with \d+ pull requests queued\.$/) });
+    expect(activity.some(({ text }) => /heartbeat/.test(text))).toBe(false);
+  });
+
+  it("keeps only the last 20", () => {
+    const lines = Array.from({ length: 30 }, (_, index) => [560 + index, `pr=7 step=check result=fail${index}`] as const);
+    const activity = hiveOf(withLog(...lines)).activity;
+    expect(activity).toHaveLength(20);
+    expect(activity[0]?.text).toBe("Checked #7: fail29.");
+  });
+
+  it("writes the Guard, the Builder, pauses and lessons as sentences", () => {
+    const texts = hiveOf(withLog(
+      [580, "pr=3 step=guard result=refused rule=test-deleted"],
+      [581, "pr=3 step=tirion result=not-started reason=signed-out"],
+      [582, "step=repairs-paused until=2026-12-21T21:15:00.000Z"],
+      [583, 'pr=3 step=lesson-stored lesson="keep tests"'],
+      [584, "pr=3 step=verdict result=needs-human"],
+    )).activity.slice(0, 5).map(({ who, text }) => `${who}: ${text}`);
+    expect(texts).toEqual([
+      "Queen: Gave #3 its verdict: needs-human.",
+      "Hive memory: Learned from #3: keep tests",
+      "Queen: Paused repairs until 21:15 UTC.",
+      "Builder: Could not start on #3: signed-out.",
+      "Guard: Refused the repair of #3: test-deleted.",
+    ]);
   });
 });
 
@@ -85,12 +171,20 @@ describe("the comb", () => {
 
   it("has a cell per pull request in queue order, each with a mark and a full label", () => {
     expect(hive.cells.map(({ pr, state, mark }) => `${pr}${state}${mark}`)).toEqual([
-      "1ready✓", "2repaired+", "3now●", "4wait", "5wait",
+      "1ready✓", "2repaired+", "3now●", "4wait–", "5wait–",
     ]);
     expect(hive.cells[2]?.label).toBe("Pull request #3 is in hand, at the Repair step");
     expect(hive.cells[0]?.label).toBe("Pull request #1 is ready: honey, nothing blocks it");
     expect(hive.cells[0]?.link).toBe("https://github.com/acme/widgets/pull/1");
     expect(hive.inHand).toBe(3);
+  });
+
+  it("takes the title from the queue, and has none for an older queue", () => {
+    const queue = [{ pr: 1, status: "done", title: "Fix <b>the</b> parser" }, { pr: 3, status: "in_progress", title: "  " }];
+    const snapshot = buildSnapshot(input({ queue }));
+    expect(snapshot.hive.details.map(({ pr, title }) => [pr, title])).toEqual([[1, "Fix <b>the</b> parser"], [3, null], [2, null]]);
+    expect(snapshot.current?.title).toBeNull();
+    expect(hive.details.every(({ title }) => title === null)).toBe(true);
   });
 
   it("puts results that are not in the queue at the end", () => {
@@ -100,7 +194,7 @@ describe("the comb", () => {
 
   it("counts every state in the legend, outdated only when there is one", () => {
     expect(hive.legend.map(({ label, count }) => `${label} ${count}`)).toEqual([
-      "Ready 1", "Repaired 1", "Needs you 0", "In hand 1", "Waiting 2",
+      "Ready 1", "Repaired 1", "Needs you 0", "In progress 1", "Queued 2",
     ]);
   });
 
@@ -115,6 +209,34 @@ describe("the comb", () => {
     ]);
     expect(detail(2).summary).toBe("nothing blocks it after the crew's repair");
     expect(detail(5)).toMatchObject({ summary: "Waiting at the entrance.", message: null });
+  });
+
+  it("has the checks of a cell from the log, without a passing install, and flaky where it was", () => {
+    const detail = (one: ReturnType<typeof hiveOf>, pr: number) => one.details.find((item) => item.pr === pr)!;
+    expect(detail(hive, 3).checks).toEqual([{ name: "lint", status: "fail", note: null }]);
+    expect(detail(hive, 5).checks).toEqual([]);
+    const flaky = hiveOf(withLog(
+      [590, "pr=3 step=check result=pass install=fail lint=pass test=timeout duration_sec=20"],
+      [591, 'pr=3 step=flaky check=lint result="failed 1 of 3 runs"'],
+    ));
+    expect(detail(flaky, 3).checks).toEqual([
+      { name: "install", status: "fail", note: null },
+      { name: "lint", status: "pass", note: "flaky, failed 1 of 3" },
+      { name: "test", status: "timeout", note: null },
+    ]);
+  });
+
+  it("has the checks of a finished cell from its result", () => {
+    const done: PrResult = {
+      ...results[0]!,
+      checks: [
+        { name: "install", status: "pass", durationSec: 1, output: "" },
+        { name: "test", status: "pass", durationSec: 9, output: "", flaky: { failed: 2, runs: 5 } },
+      ] as PrResult["checks"],
+    };
+    expect(hiveOf({ results: [done, ...results.slice(1)] }).details[0]?.checks).toEqual([
+      { name: "test", status: "pass", note: "flaky, failed 2 of 5" },
+    ]);
   });
 
   it("calls a step skipped only when all its steps were", () => {
@@ -198,13 +320,14 @@ describe("set aside for you", () => {
     const groups = hiveOf({ results: set, repo: null }).aside.map(({ kind, prs }) => [kind, prs.map(({ pr }) => pr)]);
     expect(groups).toEqual([
       ["conflicts", [11, 12]],
+      ["gate", [13]],
       ["guard-rule", [14]],
       ["guard-reviewer", [15]],
       ["budget", [16]],
       ["builder", [17]],
-      ["gate", [13]],
       ["other", [18]],
     ]);
+    expect(hiveOf().aside[0]).toMatchObject({ label: "Unresolved merge conflicts", hint: expect.any(String) });
     const quiet = hiveOf().aside;
     expect(quiet.map(({ kind }) => kind)).not.toContain("other");
     expect(quiet.every(({ prs }) => prs.length === 0)).toBe(true);

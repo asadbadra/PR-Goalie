@@ -74,6 +74,13 @@ export async function main(args: string[]): Promise<number | undefined> {
       handleRequest(method, url, {
         snapshot,
         redact,
+        readBee: (name) => {
+          try {
+            return readFileSync(fileURLToPath(new URL(`bees/${name}.png`, publicDir)));
+          } catch {
+            return undefined;
+          }
+        },
         readReport: () => {
           if (runDir === null) return undefined;
           try {

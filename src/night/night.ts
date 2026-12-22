@@ -187,7 +187,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     open = new Map(prs.map((pr) => [pr.number, pr]));
 
     const waitingBefore = queue.counts().pending;
-    const refs = prs.map(({ number, headSha }) => ({ pr: number, headSha, mainSha: sha }));
+    const refs = prs.map(({ number, headSha, title }) => ({ pr: number, headSha, mainSha: sha, title }));
     await queue.add(refs, { retryFailed: isStart && !state.resumed });
     for (const { pr, status } of queue.entries) {
       if (open.has(pr) || (status !== "pending" && status !== "in_progress")) continue;

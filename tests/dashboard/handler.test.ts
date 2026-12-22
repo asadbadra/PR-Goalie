@@ -12,6 +12,7 @@ function deps(snapshot: HandlerDeps["snapshot"] = async () => ({ ok: true })): H
   return {
     snapshot,
     readPublic: (name) => files[name],
+    readBee: (name) => (name === "missing" ? undefined : new Uint8Array([137, 80, 78, 71, name.length])),
     redact: createRedactor({ MY_TOKEN: "hunter2-hunter2" }),
   };
 }
@@ -41,6 +42,43 @@ describe("handleRequest", () => {
       expect((await handleRequest("GET", url, deps())).status).toBe(404);
     },
   );
+
+  it.each(["queen", "scout", "nurse", "builder", "guard", "dancer"])("serves the picture of the %s as PNG bytes", async (name) => {
+    const reply = await handleRequest("GET", `/bees/${name}.png?v=1`, deps());
+    expect(reply).toEqual({ status: 200, contentType: "image/png", body: new Uint8Array([137, 80, 78, 71, name.length]) });
+  });
+
+  it.each([
+    "/bees/wasp.png",
+    "/bees/missing.png",
+    "/bees/Queen.png",
+    "/bees/queen.PNG",
+    "/bees/queen.jpg",
+    "/bees/queen",
+    "/bees/",
+    "/bees/../package.json",
+    "/bees/..%2Fpackage.json",
+    "/bees/%2e%2e/app.js",
+    "/bees/../../etc/passwd.png",
+    "/bees/queen.png/../../index.html",
+    "/bees//queen.png",
+    "/bees/constructor.png",
+    "/bees/__proto__.png",
+    "/bees/queen.png%00.js",
+    "/public/bees/queen.png",
+  ])("answers 404 for the picture %s", async (url) => {
+    const readBee = vi.fn(() => new Uint8Array([1]));
+    const reply = await handleRequest("GET", url, { ...deps(), readBee });
+    expect(reply.status).toBe(404);
+    for (const [name] of readBee.mock.calls as unknown as [string][]) {
+      expect(["queen", "scout", "nurse", "builder", "guard", "dancer"]).toContain(name);
+    }
+  });
+
+  it("answers 404 for a picture when the server cannot read pictures", async () => {
+    const without = { ...deps(), readBee: undefined };
+    expect((await handleRequest("GET", "/bees/queen.png", without)).status).toBe(404);
+  });
 
   it("serves the night's report, redacted, once it exists", async () => {
     const withReport = { ...deps(), readReport: () => "# Report\nhunter2-hunter2\n" };
@@ -76,7 +114,7 @@ describe("handleRequest", () => {
       blocked: [{ reason: `Tirion said ${token}`, nested: { more: ["hunter2-hunter2"] } }],
       count: 3,
     });
-    const { body } = await handleRequest("GET", "/api/snapshot", deps(snapshot));
+    const body = (await handleRequest("GET", "/api/snapshot", deps(snapshot))).body as string;
     expect(body).not.toContain("hunter2");
     expect(body).not.toContain(token);
     expect(body).not.toContain("me:pass");

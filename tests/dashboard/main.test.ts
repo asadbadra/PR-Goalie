@@ -91,6 +91,16 @@ describe("main, serving", () => {
     expect(await ask("GET", "/")).toMatchObject({ status: 200, body: expect.stringContaining("<title>") });
     expect(await ask("GET", "/app.js")).toMatchObject({ status: 200, body: expect.stringContaining("textContent") });
     expect((await ask("GET", "/app.css")).status).toBe(200);
+    expect(await ask("GET", "/app.js")).toMatchObject({ body: expect.not.stringContaining("base64") });
+    for (const bee of ["queen", "scout", "nurse", "builder", "guard", "dancer"]) {
+      const response = { writeHead: vi.fn(), end: vi.fn() };
+      http.handler?.({ method: "GET", url: `/bees/${bee}.png` }, response);
+      await vi.waitFor(() => expect(response.end).toHaveBeenCalled());
+      const bytes = response.end.mock.calls[0]?.[0] as Uint8Array;
+      expect(response.writeHead.mock.calls[0]?.[0]).toBe(200);
+      expect([...bytes.subarray(0, 4)]).toEqual([137, 80, 78, 71]);
+    }
+    expect((await ask("GET", "/bees/../app.js")).status).toBe(404);
     expect(await ask("POST", "/")).toMatchObject({ status: 405 });
     const snapshot = JSON.parse((await ask("GET", "/api/snapshot")).body) as { night: { status: string } };
     expect(snapshot.night.status).toBe("stale");

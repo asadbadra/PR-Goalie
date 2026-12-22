@@ -1,4 +1,4 @@
-import type { PrResult } from "../types.js";
+import type { CheckResult, PrResult } from "../types.js";
 import { STEP_NAMES, type StepName } from "../workflow/steps.js";
 import { beeName, HIVE, hiveName, TRAIL } from "./hive.js";
 import { type ChainCheck, describeChain } from "../log/chain.js";
@@ -15,6 +15,7 @@ export interface QueueItem {
   pr: number;
   status: string;
   startedAt?: string;
+  title?: string;
 }
 
 /** What the night saves in night.json. */
@@ -243,6 +244,8 @@ export interface CellDetail {
   message: string | null;
   /** The receipt of the verdict, as label and value, when there is one. */
   receipt: { rows: [string, string][] } | null;
+  /** The checks as they last ran, without a passing install. */
+  checks: { name: string; status: CheckResult["status"]; note: string | null }[];
 }
 
 export interface Room {
@@ -259,16 +262,50 @@ export interface Room {
 export interface AsideGroup {
   kind: string;
   label: string;
+  /** One line on what it means and what to do. */
+  hint: string;
   prs: { pr: number; link: string | null }[];
 }
 
+export type StatusTone = "ok" | "warn" | "bad" | "done" | "idle";
+export type BeeId = "scout" | "nurse" | "builder" | "guard" | "dancer";
+
+export interface Bee {
+  id: BeeId;
+  /** The bee's name, such as "Nurse". */
+  name: string;
+  /** The real role, such as "Diagnoser". */
+  role: string;
+  state: RoomState;
+  /** Its last action, in one sentence. */
+  text: string;
+}
+
+export interface Kpi {
+  key: "merge" | "action" | "active" | "queued";
+  label: string;
+  value: number;
+  hint: string;
+  /** The comb filter a click on the card sets, or null for none. */
+  filter: CellState | null;
+}
+
 export interface Hive {
-  /** The headline, in three parts so that the page can highlight the middle one. */
-  headline: { before: string; highlight: string; after: string };
-  /** The pill beside the headline. */
-  pill: string;
-  /** A banner at the very top, for a paused or a stale night. */
-  alert: string | null;
+  /** The pill in the app bar: one word, a tone for its colour, and what it means. */
+  status: { word: string; tone: StatusTone; detail: string | null };
+  /** The hero row. `lead` is shown in bold before `sub`. */
+  hero: { eyebrow: string; title: string; lead: string | null; sub: string };
+  /** The run window: from the start to the deadline, and how far the night is. */
+  window: { start: string; end: string; percent: number; leftSec: number | null } | null;
+  kpis: Kpi[];
+  /** The five bees on the curve, in order. The Queen is in `queen`. */
+  bees: Bee[];
+  /** The pill that flies between two bees, carrying the pull request in hand. Null when nothing is in hand. */
+  flight: { pr: number; from: BeeId; to: BeeId } | null;
+  /** The latest handoff of the night, for the bar under the stage. */
+  handoff: { pr: number; from: string; to: string; reason: string } | null;
+  /** The last 20 events as sentences, newest first. */
+  activity: { time: string; who: string; text: string }[];
   cells: Cell[];
   legend: { state: CellState; mark: string; label: string; count: number }[];
   details: CellDetail[];
@@ -362,6 +399,12 @@ function countsOf({ results, queue, entries }: SnapshotInput): Snapshot["counts"
   };
 }
 
+/** The title the queue saved for a pull request, or null for an older queue that has none. */
+function titleOf(queue: QueueItem[] | null, pr: number): string | null {
+  const title = queue?.find((item) => item.pr === pr)?.title;
+  return typeof title === "string" && title.trim() !== "" ? title : null;
+}
+
 function currentOf(input: SnapshotInput, status: NightStatus): Snapshot["current"] {
   const { entries, queue, now, repo } = input;
   if (status === "finished" || status === "none") return null;
@@ -382,7 +425,7 @@ function currentOf(input: SnapshotInput, status: NightStatus): Snapshot["current
   const since = segment.at(-1)?.ms ?? Date.parse(queue?.find((item) => item.pr === pr)?.startedAt ?? "");
   return {
     pr,
-    title: null,
+    title: titleOf(queue, pr),
     step,
     stepSeconds: Number.isNaN(since) ? null : Math.max(0, Math.round((now - since) / 1000)),
     steps,
@@ -580,10 +623,10 @@ function agentsOf(
 // The hive: what the page draws, worked out here so that the page decides nothing.
 
 const MARKS: Record<CellState, string> = {
-  ready: "✓", repaired: "+", human: "!", outdated: "–", now: "●", wait: "",
+  ready: "✓", repaired: "+", human: "!", outdated: "○", now: "●", wait: "–",
 };
 const LEGEND: Record<CellState, string> = {
-  ready: "Ready", repaired: "Repaired", human: "Needs you", outdated: "Outdated", now: "In hand", wait: "Waiting",
+  ready: "Ready", repaired: "Repaired", human: "Needs you", outdated: "Outdated", now: "In progress", wait: "Queued",
 };
 const TRAIL_MARKS: Partial<Record<StepStatus, string>> = { done: "✓", failed: "!", current: "●", skipped: "–" };
 const SCOUT_STEPS = new Set<string>(["sync", "check", "publish", "sonar", "republish", "resonar"]);
@@ -594,25 +637,37 @@ const STEP_WORDS: Record<StepName, string> = {
 const ROOM_STATES: Record<AgentState, RoomState> = {
   idle: "Resting", working: "Working", waiting: "Waiting", blocked: "Blocked",
 };
-const PILLS: Record<NightStatus, string> = {
-  none: "No night yet",
-  running: "The hive is working",
-  paused: "Repairs paused",
-  stale: "No sign of life",
-  stopped: "Stopped",
-  finished: "The night is over",
+const STATUS: Record<NightStatus, { word: string; tone: StatusTone }> = {
+  none: { word: "No night yet", tone: "idle" },
+  running: { word: "Working", tone: "ok" },
+  paused: { word: "Paused", tone: "warn" },
+  stale: { word: "No sign of life", tone: "bad" },
+  stopped: { word: "Stopped", tone: "warn" },
+  finished: { word: "Finished", tone: "done" },
 };
 
+interface AsideReason {
+  kind: string;
+  label: string;
+  /** A few words for the KPI card, such as "10 conflicts". */
+  short: string;
+  hint: string;
+  matches: RegExp;
+  always: boolean;
+}
+
 /** Why a pull request was set aside, tested in this order. The first that matches decides. */
-const ASIDE: { kind: string; label: string; matches: RegExp; always: boolean }[] = [
-  { kind: "conflicts", label: "Conflicts with main that the Builder could not resolve", matches: /conflicts with main are unresolved/, always: true },
-  { kind: "guard-rule", label: "Repairs refused by the Guard's hard rules", matches: /the Guard's rule refused/, always: true },
-  { kind: "guard-reviewer", label: "Repairs refused by the Guard's Reviewer", matches: /Reviewer vetoed/, always: true },
-  { kind: "budget", label: "Repair budget used", matches: /repair budget used/, always: true },
-  { kind: "builder", label: "Builder runs that failed or gave up", matches: /repair gave up|Tirion's account|repairs are paused|repairs are switched off|the repair (changed|deleted|removed)/, always: true },
-  { kind: "gate", label: "Quality gate failed, or its result never came", matches: /SonarQube/, always: true },
-  { kind: "other", label: "Other reasons", matches: /./, always: false },
+const ASIDE: AsideReason[] = [
+  { kind: "conflicts", label: "Unresolved merge conflicts", short: "conflicts", hint: "The Builder could not resolve them against main.", matches: /conflicts with main are unresolved/, always: true },
+  { kind: "guard-rule", label: "Refused by a Guard rule", short: "Guard rule", hint: "The repair weakened a check, so plain rules turned it down.", matches: /the Guard's rule refused/, always: true },
+  { kind: "guard-reviewer", label: "Refused by the Reviewer", short: "Reviewer veto", hint: "The Guard's Reviewer did not approve the repair.", matches: /Reviewer vetoed/, always: true },
+  { kind: "budget", label: "Repair budget used", short: "budget used", hint: "No Builder run was left for these tonight.", matches: /repair budget used/, always: true },
+  { kind: "builder", label: "Builder run failed", short: "Builder failed", hint: "The repair gave up, or Tirion could not run.", matches: /repair gave up|Tirion's account|repairs are paused|repairs are switched off|the repair (changed|deleted|removed)/, always: true },
+  { kind: "gate", label: "Quality gate", short: "quality gate", hint: "SonarQube's gate failed, or its result never came.", matches: /SonarQube/, always: true },
+  { kind: "other", label: "Other reasons", short: "other", hint: "Look at the pull request's comment for the reason.", matches: /./, always: false },
 ];
+/** The order the reasons are shown in, which is not the order they are tested in. */
+const ASIDE_SHOWN = ["conflicts", "gate", "guard-rule", "guard-reviewer", "budget", "builder", "other"];
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 const clock = (ms: number) => iso(ms).slice(11, 16);
@@ -638,20 +693,28 @@ function hiveOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive {
   const legend = (["ready", "repaired", "human", "outdated", "now", "wait"] as const)
     .filter((state) => state !== "outdated" || count(state) > 0)
     .map((state) => ({ state, mark: MARKS[state], label: LEGEND[state], count: count(state) }));
-  const isAlert = night.status === "paused" || night.status === "stale";
+  const rooms = roomsOf(snapshot, entries);
+  const dancer = dancerOf(input, snapshot);
+  const bees = beesOf(rooms, dancer.text);
+  const aside = asideOf(results, repo);
 
   return {
-    headline: headlineOf(snapshot, cells),
-    pill: PILLS[night.status],
-    alert: isAlert ? night.banner : null,
+    status: statusWordOf(snapshot),
+    hero: heroOf(snapshot, cells, bees),
+    window: windowOf(input, snapshot),
+    kpis: kpisOf(cells, aside, bees, queue, current),
+    bees,
+    flight: flightOf(entries, current),
+    handoff: handoffOf(snapshot),
+    activity: activityOf(entries),
     cells,
     legend,
     details,
     inHand: current?.pr ?? null,
     queen: queenOf(snapshot, entries, queue),
-    rooms: roomsOf(snapshot, entries),
-    dancer: dancerOf(input, snapshot),
-    aside: asideOf(results, repo),
+    rooms,
+    dancer,
+    aside,
     memory: memoryOf(snapshot),
     mergeOrder:
       night.status === "finished" && input.mergeOrder
@@ -709,7 +772,7 @@ function detailOf(
   }
   return {
     pr: cell.pr,
-    title: null,
+    title: titleOf(input.queue, cell.pr),
     link: cell.link,
     state: cell.state,
     summary,
@@ -719,7 +782,38 @@ function detailOf(
         (handoff.fields.overruled ? ` (${handoff.fields.overruled})` : "")
       : null,
     receipt: receiptOf(input.receipts?.find((one) => one.pr === cell.pr)),
+    checks: checksOf(segment, result),
   };
+}
+
+const CHECK_STATES = new Set(["pass", "fail", "timeout"]);
+
+/** The checks of a cell: from its result when it has one, else from the log of its latest version. */
+function checksOf(segment: LogEntry[], result: PrResult | undefined): CellDetail["checks"] {
+  const flakyNote = (failed: number, runs: number) => `flaky, failed ${failed} of ${runs}`;
+  if (result && result.checks.length > 0) {
+    return result.checks
+      .filter(({ name, status }) => name !== "install" || status !== "pass")
+      .map(({ name, status, flaky }) => ({ name, status, note: flaky ? flakyNote(flaky.failed, flaky.runs) : null }));
+  }
+  const check = last(segment, ({ step }) => step === "check");
+  if (!check) return [];
+  const flaky = new Map(
+    segment
+      .filter(({ step }) => step === "flaky")
+      .map(({ fields }) => [fields.check ?? "", /failed (\d+) of (\d+)/.exec(fields.result ?? "")] as const),
+  );
+  return Object.entries(check.fields)
+    .filter(([name, value]) => CHECK_STATES.has(value) && !["pr", "step", "result"].includes(name))
+    .filter(([name, value]) => name !== "install" || value !== "pass")
+    .map(([name, value]) => {
+      const counts = flaky.get(name);
+      return {
+        name,
+        status: value as CheckResult["status"],
+        note: counts ? flakyNote(Number(counts[1]), Number(counts[2])) : null,
+      };
+    });
 }
 
 const sha = (text: string | null | undefined) => (text ? text.slice(0, 12) : "none");
@@ -748,32 +842,170 @@ export function receiptOf(receipt: Receipt | undefined): CellDetail["receipt"] {
   return { rows };
 }
 
-function headlineOf(snapshot: Omit<Snapshot, "hive">, cells: Cell[]): Hive["headline"] {
-  const { night } = snapshot;
+const PAUSE_REASON = "Tirion's usage limit was reached or it is signed out";
+
+function statusWordOf({ night }: Omit<Snapshot, "hive">): Hive["status"] {
+  const { word, tone } = STATUS[night.status];
+  const minutes = Math.floor((night.lastHeartbeatAgeSec ?? 0) / 60);
+  const detail = {
+    none: "No night has run in this folder yet.",
+    running: null,
+    paused: `Until ${night.pausedUntil ? clock(Date.parse(night.pausedUntil)) : "later"} UTC: ${PAUSE_REASON}.`,
+    stale: `No heartbeat for ${minutes} minutes.`,
+    stopped: "Stopped by a signal. The same command carries on.",
+    finished: null,
+  }[night.status];
+  return { word: night.status === "paused" && night.pausedUntil ? `Paused until ${clock(Date.parse(night.pausedUntil))}` : word, tone, detail };
+}
+
+const ACTION: Partial<Record<BeeId, string>> = {
+  scout: "is checking", nurse: "is diagnosing", builder: "is repairing", guard: "is reviewing",
+};
+
+function heroOf(snapshot: Omit<Snapshot, "hive">, cells: Cell[], bees: Bee[]): Hive["hero"] {
+  const { night, current } = snapshot;
+  const eyebrow = night.folder === null
+    ? "PR Goalie"
+    : `Nightly review run · ${night.folder}${night.mode && night.mode !== "real" ? ` · Tirion ${night.mode}, a dry run` : ""}`;
   if (night.status === "none") {
-    return { before: "No night has run yet. Start one, and this page fills in by itself.", highlight: "", after: "" };
+    return { eyebrow, title: "No night yet", lead: null, sub: "Start a night from this folder, and this page fills in by itself." };
   }
   const count = (state: CellState) => cells.filter((cell) => cell.state === state).length;
-  const [ready, repaired, human, outdated] = [count("ready"), count("repaired"), count("human"), count("outdated")];
-  const done = ready + repaired + human + outdated;
-  const prefix = {
-    none: "",
-    running: "",
-    paused: `Repairs are paused until ${night.pausedUntil ? clock(Date.parse(night.pausedUntil)) : "later"} UTC: Tirion's usage limit was reached or it is signed out. `,
-    stale: `No sign of life for ${Math.floor((night.lastHeartbeatAgeSec ?? 0) / 60)} minutes: the night may have stopped. `,
-    stopped: "The night was stopped; the same command carries on. ",
-    finished: "The night is over. ",
-  }[night.status];
-  if (cells.length === 0) {
-    return { before: `${prefix}No pull request is in the comb yet.`, highlight: "", after: "" };
+  const human = count("human");
+  const done = count("ready") + count("repaired") + human + count("outdated");
+  const title = cells.length === 0 ? "No pull requests yet" : `${done} of ${cells.length} PRs processed`;
+  const decision = human === 0 ? "nothing needs your decision" : `${plural(human, "needs", "need")} your decision`;
+  const minutes = Math.floor((night.lastHeartbeatAgeSec ?? 0) / 60);
+  const working = bees.find(({ state }) => state === "Working");
+  switch (night.status) {
+    case "paused":
+      return { eyebrow, title, lead: "Repairs paused", sub: `until ${night.pausedUntil ? clock(Date.parse(night.pausedUntil)) : "later"} UTC: ${PAUSE_REASON} · ${decision}.` };
+    case "stale":
+      return { eyebrow, title, lead: "No sign of life", sub: `for ${minutes} minutes: the night may have stopped. Start it again to carry on · ${decision}.` };
+    case "stopped":
+      return { eyebrow, title, lead: "Stopped", sub: `run the same command again to carry on · ${decision}.` };
+    case "finished":
+      return { eyebrow, title, lead: "The night is over", sub: `${decision}.` };
+    default:
+      return working && current
+        ? { eyebrow, title, lead: working.name, sub: `${ACTION[working.id] ?? "is handling"} PR #${current.pr} · ${decision}.` }
+        : { eyebrow, title, lead: null, sub: `Between pull requests · ${decision}.` };
   }
-  const outdatedPart = outdated > 0 ? `${plural(outdated, "was", "were")} outdated, ` : "";
-  const before =
-    `${prefix}${done} of ${plural(cells.length, "pull request is", "pull requests are")} done. ` +
-    `${plural(ready, "is", "are")} ready, ${plural(repaired, "was", "were")} repaired, ${outdatedPart}and `;
-  return human > 0
-    ? { before, highlight: plural(human, "needs you", "need you"), after: "." }
-    : { before, highlight: "", after: "none need you." };
+}
+
+function windowOf(input: SnapshotInput, { night }: Omit<Snapshot, "hive">): Hive["window"] {
+  if (night.startedAt === null || night.deadline === null) return null;
+  const start = Date.parse(night.startedAt);
+  const end = Date.parse(night.deadline);
+  const at = input.night?.finishedAt ? Date.parse(input.night.finishedAt) : input.now;
+  const percent = Math.round(Math.min(100, Math.max(0, ((at - start) / (end - start)) * 100)) * 10) / 10;
+  return { start: night.startedAt, end: night.deadline, percent, leftSec: night.timeLeftSec };
+}
+
+function kpisOf(
+  cells: Cell[],
+  aside: AsideGroup[],
+  bees: Bee[],
+  queue: QueueItem[] | null,
+  current: Snapshot["current"],
+): Kpi[] {
+  const count = (state: CellState) => cells.filter((cell) => cell.state === state).length;
+  const reasons = aside
+    .filter(({ prs }) => prs.length > 0)
+    .sort((a, b) => b.prs.length - a.prs.length)
+    .slice(0, 2)
+    .map(({ kind, prs }) => `${prs.length} ${ASIDE.find((reason) => reason.kind === kind)!.short}`);
+  const working = bees.find(({ state }) => state === "Working");
+  const next = queue?.find(({ status }) => status === "pending")?.pr;
+  return [
+    { key: "merge", label: "Ready to merge", value: count("ready") + count("repaired"), hint: `${count("ready")} passed · ${count("repaired")} repaired`, filter: null },
+    { key: "action", label: "Needs attention", value: count("human"), hint: reasons.join(" · ") || "Nothing needs you", filter: "human" },
+    { key: "active", label: "In progress", value: count("now"), hint: current ? `${working?.name ?? "Queen"} · PR #${current.pr}` : "Idle between PRs", filter: "now" },
+    { key: "queued", label: "Queued", value: count("wait"), hint: next === undefined ? "The queue is empty" : `Next: PR #${next}`, filter: "wait" },
+  ];
+}
+
+const BEE_OF: Record<string, BeeId> = {
+  scout: "scout", diagnoser: "nurse", fixer: "builder", reviewer: "guard", reporter: "dancer", human: "dancer",
+};
+
+function beesOf(rooms: Room[], dancerText: string): Bee[] {
+  const bees: Bee[] = rooms
+    .filter((room) => room.id !== "entrance")
+    .map(({ id, bee, role, state, text }) => ({ id: BEE_OF[id]!, name: bee, role, state, text }));
+  bees.push({ id: "dancer", name: HIVE.reporter.bee, role: HIVE.reporter.role, state: "Resting", text: dancerText });
+  return bees;
+}
+
+/** Along the latest handoff of the pull request in hand; before any, from the Scout to the Nurse. */
+function flightOf(entries: LogEntry[], current: Snapshot["current"]): Hive["flight"] {
+  if (!current) return null;
+  const handoff = last(segmentOf(entries, current.pr), ({ step }) => step === "handoff");
+  const from = BEE_OF[handoff?.fields.from ?? ""];
+  const to = BEE_OF[handoff?.fields.to ?? ""];
+  return from && to ? { pr: current.pr, from, to } : { pr: current.pr, from: "scout", to: "nurse" };
+}
+
+function handoffOf({ handoffs }: Omit<Snapshot, "hive">): Hive["handoff"] {
+  const latest = handoffs[0];
+  if (!latest) return null;
+  const reason = latest.overruled ? `${latest.reason} (${latest.overruled})` : latest.reason;
+  return { pr: latest.pr, from: beeName(latest.from), to: beeName(latest.to), reason };
+}
+
+const MAX_ACTIVITY = 20;
+
+/** One event of the log as a sentence, or null for one that is not worth a line. */
+function sentenceOf({ kind, step, pr, fields }: LogEntry): { who: string; text: string } | null {
+  const queen = HIVE.queen.bee;
+  if (kind === "started") return { who: queen, text: `Started the night with ${fields.queued ?? 0} pull requests queued.` };
+  if (kind === "resumed") {
+    const at = fields.resuming_pr ? ` at #${fields.resuming_pr} (${fields.resuming_step ?? "start"})` : "";
+    return { who: queen, text: `Took up the night again after a restart${at}.` };
+  }
+  if (kind === "finished") return { who: queen, text: "Finished the night." };
+  if (kind !== "event") return null;
+  switch (step) {
+    case "check":
+      return { who: HIVE.scout.bee, text: `Checked #${pr}: ${fields.result ?? "done"}.` };
+    case "handoff": {
+      const to = fields.to === "human" ? "you" : `the ${beeName(fields.to ?? "")}`;
+      const overruled = fields.overruled ? ` (${fields.overruled})` : "";
+      return { who: beeName(fields.from ?? ""), text: `Handed #${pr} to ${to}: ${fields.reason ?? ""}${overruled}` };
+    }
+    case "guard":
+      return fields.result === "refused"
+        ? { who: HIVE.reviewer.bee, text: `Refused the repair of #${pr}: ${fields.rule ?? "a hard rule"}.` }
+        : { who: HIVE.reviewer.bee, text: `Let the repair of #${pr} through every hard rule.` };
+    case "flaky":
+      return { who: HIVE.scout.bee, text: `Found ${fields.check ?? "a check"} flaky on #${pr}: ${fields.result ?? ""}.` };
+    case "tirion":
+      return fields.result === "not-started"
+        ? { who: HIVE.fixer.bee, text: `Could not start on #${pr}: ${fields.reason ?? ""}.` }
+        : { who: HIVE.fixer.bee, text: `Tirion on #${pr} ${fields.result ?? ""}: ${fields.summary ?? ""}` };
+    case "repairs-paused":
+      return { who: queen, text: `Paused repairs until ${fields.until ? clock(Date.parse(fields.until)) : "later"} UTC.` };
+    case "repairs-resumed":
+      return { who: queen, text: "Started repairs again." };
+    case "lesson-stored":
+      return { who: "Hive memory", text: `Learned from #${pr}: ${fields.lesson ?? ""}` };
+    case "verdict":
+      return { who: queen, text: `Gave #${pr} its verdict: ${fields.result ?? ""}.` };
+    case "failed":
+      return { who: queen, text: `Could not process #${pr}: ${fields.reason ?? ""}` };
+    default:
+      return null;
+  }
+}
+
+function activityOf(entries: LogEntry[]): Hive["activity"] {
+  const lines: Hive["activity"] = [];
+  for (let index = entries.length - 1; index >= 0 && lines.length < MAX_ACTIVITY; index--) {
+    const entry = entries[index]!;
+    const sentence = sentenceOf(entry);
+    if (sentence) lines.push({ time: entry.time, ...sentence });
+  }
+  return lines;
 }
 
 function queenOf(
@@ -861,13 +1093,15 @@ function dancerOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive[
 }
 
 function asideOf(results: PrResult[], repo: string | null): AsideGroup[] {
-  const groups = ASIDE.map(({ kind, label }) => ({ kind, label, prs: [] as AsideGroup["prs"] }));
+  const groups = ASIDE.map(({ kind, label, hint }) => ({ kind, label, hint, prs: [] as AsideGroup["prs"] }));
   for (const { pr, verdict, reason } of results) {
     if (verdict !== "needs-human") continue;
     const index = ASIDE.findIndex(({ matches }) => matches.test(reason));
     groups[index]!.prs.push({ pr, link: link(repo, pr) });
   }
-  return groups.filter((group, index) => ASIDE[index]!.always || group.prs.length > 0);
+  return groups
+    .filter((group, index) => ASIDE[index]!.always || group.prs.length > 0)
+    .sort((a, b) => ASIDE_SHOWN.indexOf(a.kind) - ASIDE_SHOWN.indexOf(b.kind));
 }
 
 function memoryOf({ lessons }: Omit<Snapshot, "hive">): Hive["memory"] {

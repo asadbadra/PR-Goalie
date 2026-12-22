@@ -11,7 +11,7 @@ export function startServer(
       response.writeHead(status, {
         "Content-Type": contentType,
         "Cache-Control": "no-store",
-        "Content-Security-Policy": "default-src 'self'",
+        "Content-Security-Policy": "default-src 'self'; img-src 'self'",
         "X-Content-Type-Options": "nosniff",
       });
       response.end(body);
