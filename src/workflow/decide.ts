@@ -15,7 +15,9 @@ export function decide(
 ): Decision {
   const { sync, repair } = record;
   const loop = repair?.loop;
-  const repaired = loop?.status === "repaired";
+  const refusedBy = sync.refusedBy ?? repair?.refusedBy;
+  // A refused repair was not kept, so the verdict is about the pull request as it was.
+  const repaired = loop?.status === "repaired" && refusedBy === undefined;
   const checks = repaired ? loop.finalChecks : record.check;
   const gate = gateOf(record, repaired ? record.resonar : record.sonar);
 
@@ -37,6 +39,9 @@ export function decide(
     }),
   });
   if (judgement.verdict === "outdated") return { ...judgement, checks, gate };
+  if (refusedBy !== undefined) {
+    return { verdict: "needs-human", reason: refusedBy, facts: judgement.facts, checks, gate };
+  }
 
   const objections = findObjections(record, checks, judgement);
   if (objections.length === 0) return { ...judgement, checks, gate };

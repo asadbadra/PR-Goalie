@@ -63,6 +63,20 @@ Then open the address it prints, `http://127.0.0.1:4317`. It reads the night's f
 - **Needs your help:** what is blocked (repairs paused, repair budget used, failed Tirion runs, vetoes) and the pull requests that need a person, with links.
 - **What the crew learned, Budgets and Live log:** the stored lessons, the Tirion and model budgets, and the end of the log.
 
+## The Guard's hard rules
+
+After a repair passes the checks, and before the Reviewer agent sees it, plain code compares the branch before and after the repair. It refuses the repair, and sets the pull request aside for you, when:
+
+- a test file was deleted;
+- a test file has fewer test cases than before;
+- a test was skipped or made the only one (`.skip`, `.only`, `xit`, `xdescribe` and the like);
+- a test file has fewer assertions than before;
+- a comment that switches a check off was added (`eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `NOSONAR`, `istanbul ignore`, `c8 ignore` and the like);
+- a check's configuration or a CI workflow changed (`nightshift.yml`, lint, type-check and test configuration, SonarQube settings, `.github/workflows/`);
+- the scripts of `package.json` changed.
+
+A resolution of conflicts with main is held to the same rules, against the pull request's own head. The rules are in `src/workflow/guard.ts`.
+
 ## The crew
 
 The Diagnoser, the Reviewer and the Reporter are agents on the Omega framework. The Fixer is Tirion, and it alone edits code.

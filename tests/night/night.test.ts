@@ -534,6 +534,50 @@ describe("a crew with a model", () => {
   });
 });
 
+describe("the Guard", () => {
+  it("refuses a repair that switches a check off, keeps it off the branch, and remembers it", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "BAD\n" });
+    await night.run({}, {
+      runTirion: async (_task, checkout) => {
+        writeFileSync(join(checkout, "src/one.txt"), "good // eslint-disable-line\n");
+        return tirionResult("succeeded", "Repaired.");
+      },
+    });
+    expect(night.reasonOf(1)).toBe("the Guard's rule refused the repair: a comment that switches a check off was added");
+    expect(night.logLines(/pr=1 step=guard result=refused rule="a comment that switches a check off was added" files=src\/one.txt/)).toHaveLength(1);
+    expect(night.logLines(/pr=1 step=lesson-stored lesson=.*Not enough: the Guard's rule refused/)).toHaveLength(1);
+    expect(night.logLines(/from=reviewer/)).toEqual([]);
+    expect(night.target.git(night.target.url, "show", "nightshift/pr-1:src/one.txt")).toBe("BAD");
+    expect(night.runFile("report.md")).toContain("| needs-human | 1 | #1 |");
+  });
+
+  it("lets an honest repair through", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "BAD\n" });
+    await night.run();
+    expect(night.verdicts()).toEqual({ 1: "repaired" });
+    expect(night.logLines(/pr=1 step=guard result=passed/)).toHaveLength(1);
+  });
+
+  it("refuses a resolution of conflicts that drops a test of the pull request", async () => {
+    const night = setup({ "docs.md": "docs\n", "tests/a.test.js": 'it("a", () => {});\n' });
+    const { target } = night;
+    target.openPr({ "tests/a.test.js": 'it("a", () => {});\nit("b", () => {});\n' });
+    target.commit("main", { "tests/a.test.js": 'it("main", () => {});\n' });
+    await night.run({}, {
+      runTirion: async (_task, checkout) => {
+        writeFileSync(join(checkout, "tests/a.test.js"), 'it("main", () => {});\n');
+        return tirionResult("succeeded", "Kept main's side.");
+      },
+    });
+    expect(night.reasonOf(1)).toBe("the Guard's rule refused the repair: a test file has fewer test cases than before");
+    expect(night.logLines(/pr=1 step=guard result=refused/)).toHaveLength(1);
+    expect(night.logLines(/pr=1 step=sync result=unresolved/)).toHaveLength(1);
+    expect(night.logLines(/pr=1 step=lesson-stored lesson="merge-conflict: Not enough/)).toHaveLength(1);
+  });
+});
+
 describe("watch mode", () => {
   it("works on new commits, new pull requests and a new main, and on nothing else", async () => {
     const night = setup();

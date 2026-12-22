@@ -20,7 +20,11 @@ export async function recallLessons(
 /** Stores what a finished repair taught, when a model was there to say it. */
 export async function learnFrom(record: PrRecord, { lessons, log }: Memory): Promise<void> {
   const { pr, headSha, mainSha } = record.pr;
-  const text = lessonOf(record);
+  const refusedBy = record.sync.refusedBy ?? record.repair?.refusedBy;
+  // A refusal is the Guard's plain fact, so it is remembered with or without a model.
+  const text = refusedBy
+    ? `Not enough: ${refusedBy}. Tried: ${record.repair?.loop?.tried || "resolving the conflicts with main"}`
+    : lessonOf(record);
   if (text === undefined) return;
   try {
     const key = `${pr}:${headSha}:${mainSha}`;
@@ -53,5 +57,6 @@ function triggersOf(record: PrRecord): Trigger[] {
   for (const { rule, message } of sonarIssues) {
     if (!triggers.has(rule)) triggers.set(rule, errorLineOf(message));
   }
+  if (triggers.size === 0 && record.sync.status === "unresolved") triggers.set("merge-conflict", "");
   return [...triggers].map(([name, error]) => ({ name, error }));
 }

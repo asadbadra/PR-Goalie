@@ -5,6 +5,7 @@ import type { SonarHotspot, SonarIssue } from "../tools/sonar.js";
 import { evidenceComment } from "./comment.js";
 import { type CrewContext, describeChecks, runAllChecks } from "./crew-context.js";
 import { decide } from "./decide.js";
+import { checkGuardRules, collectChanges, guardRefusal } from "./guard.js";
 import { learnFrom } from "./learn.js";
 import { repairPr } from "./repair.js";
 import {
@@ -62,7 +63,7 @@ export function createSteps(context: CrewContext): PrSteps {
       "sync",
       async ({ pr }) => {
         try {
-          const { status, branch, emptyAgainstMain } = await syncPr({
+          const { status, branch, emptyAgainstMain, conflictedFiles } = await syncPr({
             repoUrl: context.repoUrl,
             workdir: checkout,
             pr: pr.pr,
@@ -72,7 +73,20 @@ export function createSteps(context: CrewContext): PrSteps {
             runTirion: context.tirionFor(pr.pr),
           });
           const sha = await git(checkout, ["rev-parse", "HEAD"]);
-          return { status, branch, sha, emptyAgainstMain };
+          if (status !== "resolved") return { status, branch, sha, emptyAgainstMain };
+          // Against the pull request's own head, so keeping the tests of both sides is allowed.
+          const guard = checkGuardRules(await collectChanges(checkout, pr.headSha, sha, conflictedFiles));
+          const refusedBy = guardRefusal(guard);
+          const broken = guard.find(({ passed }) => !passed);
+          log.event({
+            pr: pr.pr, step: "guard", result: refusedBy ? "refused" : "passed", rule: broken?.rule,
+            files: broken?.detail ?? undefined,
+          });
+          if (refusedBy === undefined) return { status, branch, sha, emptyAgainstMain, guard };
+          await startBranch(checkout, branch, pr.headSha);
+          return {
+            status: "unresolved", branch, sha: pr.headSha, emptyAgainstMain: false, stopped: refusedBy, guard, refusedBy,
+          };
         } catch (error) {
           if (!(error instanceof RepairStopped)) throw error;
           return {
