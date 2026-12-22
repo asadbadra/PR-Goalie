@@ -69,6 +69,7 @@ export async function writeReport(
     listSection("Needs a human", input.results, "needs-human"),
     listSection("Repairs made", input.results, "repaired"),
     handoffSection(input.results),
+    flakySection(input.results),
     lessonSection(input),
     nightSection(input),
   ];
@@ -122,6 +123,16 @@ function handoffSection(results: PrResult[]): string {
     line(`${hiveName("reviewer")} back to ${hiveName("fixer")}`, ({ from, to }) => from === "reviewer" && to === "fixer"),
     line("Set aside for you", ({ to }) => to === "human"),
   ].join("\n");
+}
+
+/** Checks that failed and then passed when run again. Shown only when there were some. */
+function flakySection(results: PrResult[]): string {
+  const lines = results.flatMap(({ pr, checks }) =>
+    checks.flatMap(({ name, flaky }) =>
+      flaky ? [`- #${pr}: ${escapeMarkdown(name)} failed ${flaky.failed} of ${flaky.runs} runs`] : [],
+    ),
+  );
+  return lines.length === 0 ? "" : ["## Flaky checks", "", ...lines].join("\n");
 }
 
 function lessonSection({ lessons, results }: ReportInput): string {

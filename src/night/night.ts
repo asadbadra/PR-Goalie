@@ -154,6 +154,9 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
       return found;
     },
     tirionFor: tirion.tirionFor,
+    checkReruns: settings.checkReruns,
+    deadline: () => state.deadline,
+    now,
     repairObstacle: tirion.findObstacle,
     hasModel: model !== undefined,
     lessons,
@@ -274,7 +277,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
           steps,
           stateDir,
           runDir,
-          timeoutsMs: stepTimeouts(main.profile),
+          timeoutsMs: stepTimeouts(main.profile, settings.checkReruns),
           stop: stopping.signal,
           mayStart: () => now() < state.deadline,
           onSettled,
@@ -319,7 +322,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
  * Longer than a step's own limits add up to, so they only end a step that hangs. They depend on nothing
  * but the profile, because a PR can only be resumed with the limits it was started with.
  */
-function stepTimeouts({ checks }: RepoProfile): Partial<Record<StepName, number>> {
+function stepTimeouts({ checks }: RepoProfile, reruns: number): Partial<Record<StepName, number>> {
   const checksMin =
     (INSTALL_TIMEOUT_SEC + checks.reduce((sum, { timeoutSec }) => sum + timeoutSec, 0)) / 60;
   // 15 minutes and the time to shut down, twice because of a lost connection.
@@ -329,7 +332,8 @@ function stepTimeouts({ checks }: RepoProfile): Partial<Record<StepName, number>
   const ms = (minutes: number) => Math.min(Math.ceil(minutes * MINUTE_MS), 2 ** 31 - 1);
   return {
     sync: ms(tirionMin + spareMin),
-    check: ms(checksMin + spareMin),
+    // A failing check can run again, as often as the reruns allow.
+    check: ms(checksMin * (1 + reruns) + spareMin),
     // Two repairs of three attempts each, the checks the Diagnoser runs again, and the agents' thinking.
     repair: ms(6 * (tirionMin + checksMin) + checksMin + 2 * spareMin),
   };

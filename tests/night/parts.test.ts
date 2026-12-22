@@ -113,11 +113,13 @@ describe("parseSettings", () => {
       tirion: "real",
       projectKey: "key",
       limits: { tirionRunsPerHour: 4, tirionRunsPerNight: 20, modelCalls: 1500 },
+      checkReruns: 2,
     });
   });
 
   it("reads every option and budget", () => {
     const options = ["--hours", "1.5", "--max-prs", "3", "--tirion", "off"];
+    expect(parseSettings(args, { ...env, CHECK_RERUNS: "0" })).toMatchObject({ checkReruns: 0 });
     expect(parseSettings([...args, ...options], { ...env, MAX_MODEL_CALLS: "9" })).toMatchObject({
       hours: 1.5,
       maxPrs: 3,
@@ -134,6 +136,8 @@ describe("parseSettings", () => {
     [[...args, "--max-prs", "-1"], env, "--max-prs"],
     [args, {}, "SONAR_PROJECT_KEY"],
     [args, { ...env, MAX_TIRION_RUNS_PER_HOUR: "many" }, "MAX_TIRION_RUNS_PER_HOUR"],
+    [args, { ...env, CHECK_RERUNS: "-1" }, "CHECK_RERUNS"],
+    [args, { ...env, CHECK_RERUNS: "10" }, "CHECK_RERUNS"],
   ])("rejects %j with %j", (given, settings, message) => {
     expect(() => parseSettings(given, settings)).toThrow(message);
   });

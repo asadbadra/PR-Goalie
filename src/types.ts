@@ -11,6 +11,8 @@ export interface CheckResult {
   status: "pass" | "fail" | "timeout";
   durationSec: number;
   outputTail: string;
+  /** Set on a check that failed, then passed when run again: how many of its runs failed. */
+  flaky?: { failed: number; runs: number };
 }
 
 /** A check's result with the command that gave it, so that whoever repairs it can run it too. */

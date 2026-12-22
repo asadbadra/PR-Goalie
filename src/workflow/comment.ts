@@ -1,6 +1,7 @@
 import { cleanText } from "../tools/clean-text.js";
 import type { RanCheck } from "../types.js";
 import type { Decision } from "./decide.js";
+import { flakyNotes } from "./receipt.js";
 import { fenceFor } from "./repair-task.js";
 import type { PrRecord, RepairRecord } from "./steps.js";
 
@@ -30,6 +31,7 @@ export function evidenceComment(
     inline(reason),
     facts.map((fact) => `- ${inline(fact)}`).join("\n"),
     checkTable(checks),
+    ...flakyNotes(record.check).map((note) => `Flaky, counted as passing: ${inline(note)}.`),
     checks.length > 0 ? `SonarQube: ${GATE_TEXT[gate.status]}.` : "",
     diagnosis ? `Diagnosis (${diagnosis.cause}): ${inline(diagnosis.summary)}` : "",
     loop ? `Repair: ${inline(loop.reason)}. ${inline(review?.explanation ?? "")}`.trim() : "",

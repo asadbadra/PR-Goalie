@@ -6,6 +6,7 @@ import { evidenceComment } from "./comment.js";
 import { type CrewContext, describeChecks, runAllChecks } from "./crew-context.js";
 import { decide } from "./decide.js";
 import { checkGuardRules, collectChanges, guardRefusal } from "./guard.js";
+import { rerunFailures } from "./flaky.js";
 import { learnFrom } from "./learn.js";
 import { buildReceipt, receiptSection, saveReceipt } from "./receipt.js";
 import { repairPr } from "./repair.js";
@@ -108,11 +109,23 @@ export function createSteps(context: CrewContext): PrSteps {
 
     check: logged(
       "check",
-      async ({ sync }) => {
+      async ({ pr, sync }) => {
         if (isDecided(sync)) return [];
         await removeLocks(checkout);
         await startBranch(checkout, sync.branch, sync.sha);
-        return runAllChecks(checkout, context.main().profile, redact);
+        const { profile } = context.main();
+        const checks = await runAllChecks(checkout, profile, redact);
+        return rerunFailures(checks, {
+          pr: pr.pr,
+          checkout,
+          profile,
+          reruns: context.checkReruns ?? 0,
+          deadline: context.deadline?.() ?? Number.POSITIVE_INFINITY,
+          now: context.now ?? Date.now,
+          redact,
+          log,
+          reset: () => startBranch(checkout, sync.branch, sync.sha),
+        });
       },
       describeChecks,
     ),

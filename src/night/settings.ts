@@ -21,6 +21,8 @@ export interface Settings {
   /** The target's project on SonarQube Cloud. */
   projectKey: string;
   limits: Limits;
+  /** How many more times a failing check runs before it is diagnosed. 0 runs none. */
+  checkReruns: number;
 }
 
 export type Env = Record<string, string | undefined>;
@@ -40,7 +42,8 @@ Settings from the environment:
   OMEGA_MODEL                 the agents' model, as vendor:model, with that vendor's key
   MAX_TIRION_RUNS_PER_HOUR    default 4
   MAX_TIRION_RUNS_PER_NIGHT   default 20
-  MAX_MODEL_CALLS             default 1500`;
+  MAX_MODEL_CALLS             default 1500
+  CHECK_RERUNS                how often a failing check runs again (default 2, 0 for never)`;
 
 /** Reads the settings of a night, or returns "help". Throws when one is missing or cannot be used. */
 export function parseSettings(args: string[], env: Env): Settings | "help" {
@@ -80,7 +83,13 @@ export function parseSettings(args: string[], env: Env): Settings | "help" {
       tirionRunsPerNight: countOf("MAX_TIRION_RUNS_PER_NIGHT", env.MAX_TIRION_RUNS_PER_NIGHT || "20"),
       modelCalls: countOf("MAX_MODEL_CALLS", env.MAX_MODEL_CALLS || "1500"),
     },
+    checkReruns: rerunsOf(env.CHECK_RERUNS || "2"),
   };
+}
+
+function rerunsOf(text: string): number {
+  if (!/^\d$/.test(text)) throw new Error("CHECK_RERUNS must be a whole number from 0 to 9");
+  return Number(text);
 }
 
 function countOf(name: string, text: string): number {

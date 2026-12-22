@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { writeTextAtomic } from "../state/atomic-file.js";
 import type { Redact } from "../tools/redact.js";
+import type { RanCheck } from "../types.js";
 import type { Decision } from "./decide.js";
 import type { GuardResult } from "./guard.js";
 import type { PrRecord } from "./steps.js";
@@ -33,6 +34,11 @@ export interface Receipt {
   lessonsUsed: number;
 }
 
+/** "lint: failed 1 of 2 runs" for each check that passed when run again. */
+export function flakyNotes(checks: readonly RanCheck[]): string[] {
+  return checks.flatMap(({ name, flaky }) => (flaky ? [`${name}: failed ${flaky.failed} of ${flaky.runs} runs`] : []));
+}
+
 const tailOf = (text: string) => text.split("\n").slice(-TAIL_LINES).join("\n");
 
 /** The receipt of one verdict. Pure: it reads and writes nothing. */
@@ -51,7 +57,7 @@ export function buildReceipt(record: PrRecord, decision: Decision, finishedAt: s
     checks: decision.checks.map(({ name, command, status, exitCode = null, durationSec, outputTail }) => ({
       name, command, status, exitCode, durationSec, outputTail: tailOf(outputTail),
     })),
-    flaky: (record.flaky ?? []).map(({ name, failed, runs }) => `${name}: failed ${failed} of ${runs} runs`),
+    flaky: flakyNotes(record.check),
     sonar: { status: decision.gate.status === "timeout" ? "not analysed" : decision.gate.status, analysedCommit: published?.sha ?? null },
     diagnosis: diagnosis
       ? { cause: diagnosis.cause, summary: diagnosis.summary, repairable: diagnosis.repairable, evidence: diagnosis.evidence }

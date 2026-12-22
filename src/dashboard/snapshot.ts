@@ -877,6 +877,11 @@ function healthOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive[
     missing.length === 0
       ? [{ ok: true, text: "Setup complete", help: null }]
       : missing.map(({ label, help }) => ({ ok: false, text: `${label}: missing`, help }));
+  const flaky = input.entries.filter(({ step }) => step === "flaky");
+  if (flaky.length > 0) {
+    const which = flaky.map(({ pr, fields }) => `#${pr} ${fields.check ?? ""} (${fields.result ?? ""})`);
+    chips.push({ ok: true, text: `Flaky checks counted as passing: ${which.join(", ")}`, help: null });
+  }
   const restarts = input.entries.filter(({ kind }) => kind === "resumed");
   if (restarts.length === 0) chips.push({ ok: true, text: "No restarts", help: null });
   else {

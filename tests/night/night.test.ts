@@ -102,6 +102,7 @@ function setup(mainFiles: Record<string, string> = { "docs.md": "docs\n" }) {
     tirion: "real",
     projectKey: "crew_target",
     limits: { tirionRunsPerHour: 4, tirionRunsPerNight: 20, modelCalls: 400 },
+    checkReruns: 2,
   };
 
   const open = (changes: Partial<Settings> = {}, replaced: NightDeps = {}) =>
@@ -590,6 +591,24 @@ describe("the Guard", () => {
     expect(night.logLines(/pr=1 step=guard result=refused/)).toHaveLength(1);
     expect(night.logLines(/pr=1 step=sync result=unresolved/)).toHaveLength(1);
     expect(night.logLines(/pr=1 step=lesson-stored lesson="merge-conflict: Not enough/)).toHaveLength(1);
+  });
+});
+
+describe("a flaky check", () => {
+  it("is run again, counted as passing, and noted, without a diagnosis or a repair", async () => {
+    const counter = (await import("node:os")).tmpdir();
+    const id = `goalie-flaky-${process.pid}-${Date.now()}`;
+    const flaky = `f=${counter}/${id}-$(basename "$PWD"); n=$(cat $f 2>/dev/null || echo 0); echo $((n+1)) > $f; [ "$n" -ge 1 ]`;
+    const night = setup({ "docs.md": "docs\n", "nightshift.yml": `checks:\n  - { name: race, command: '${flaky}' }\n` });
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    await night.run();
+    expect(night.verdicts()).toEqual({ 1: "ready" });
+    expect(night.tirionTasks).toEqual([]);
+    expect(night.logLines(/pr=1 step=flaky check=race result="failed 1 of 2 runs"/)).toHaveLength(1);
+    expect(night.logLines(/step=handoff/)).toEqual([]);
+    expect(night.target.pr(1).comments[0]?.body).toContain("Flaky, counted as passing: race: failed 1 of 2 runs.");
+    expect(JSON.parse(night.runFile("receipts/pr-1.json")).flaky).toEqual(["race: failed 1 of 2 runs"]);
+    expect(night.runFile("report.md")).toContain("## Flaky checks\n\n- #1: race failed 1 of 2 runs");
   });
 });
 

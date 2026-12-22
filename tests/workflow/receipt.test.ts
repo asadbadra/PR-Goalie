@@ -21,7 +21,11 @@ const record: PrRecord = {
   pr: { pr: 7, headSha: HEAD, mainSha: "m" },
   startedAt: "2026-12-21T21:00:00.000Z",
   sync: { status: "merged", branch: "nightshift/pr-7", sha: SYNCED, emptyAgainstMain: false },
-  check: [ran("install", "pass"), ran("lint", "fail", Array.from({ length: 30 }, (_, i) => `line ${i}`).join("\n"))],
+  check: [
+    ran("install", "pass"),
+    ran("lint", "fail", Array.from({ length: 30 }, (_, i) => `line ${i}`).join("\n")),
+    { ...ran("test", "pass"), flaky: { failed: 1, runs: 3 } },
+  ],
   publish: { sha: SYNCED, repairPr: 31 },
   sonar: { gate: { status: "passed", failedConditions: [] }, issues: [] },
   repair: {
@@ -39,7 +43,6 @@ const record: PrRecord = {
   },
   republish: { sha: FIXED, repairPr: 31 },
   resonar: { gate: { status: "passed", failedConditions: [] }, issues: [] },
-  flaky: [{ name: "test", failed: 1, runs: 3 }],
 };
 const decision: Decision = {
   verdict: "repaired", reason: "nothing blocks it after the crew's repair", facts: [],
@@ -74,7 +77,7 @@ describe("buildReceipt", () => {
   });
 
   it("is small for a pull request that needed nothing", () => {
-    const plain = { ...record, repair: null, republish: null, resonar: null, flaky: undefined };
+    const plain = { ...record, check: record.check.slice(0, 2), repair: null, republish: null, resonar: null };
     const receipt = buildReceipt(plain, { ...decision, checks: record.check }, "t");
     expect(receipt).toMatchObject({ diagnosis: null, repair: null, review: null, guard: [], flaky: [], lessonsUsed: 0 });
     expect(receiptMarkdown(receipt)).not.toContain("Repair:");
