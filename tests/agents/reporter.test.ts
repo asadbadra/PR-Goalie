@@ -63,9 +63,9 @@ const body = [
   "",
   "## Handoffs",
   "",
-  "- Diagnoser to Fixer: 1 (#3)",
-  "- Reviewer back to Fixer: 1 (#3)",
-  "- To a human: 1 (#4)",
+  "- Nurse · Diagnoser to Builder · Fixer (Tirion): 1 (#3)",
+  "- Guard · Reviewer back to Builder · Fixer (Tirion): 1 (#3)",
+  "- Set aside for you: 1 (#4)",
   "",
   "## What the crew learned",
   "",
@@ -112,7 +112,7 @@ describe("writeReport", () => {
     );
     expect(markdown.startsWith(`${title}**No model.**\n\n`)).toBe(true);
     expect(markdown).toContain("- Nothing new.");
-    expect(markdown).toContain("- To a human: 0\n");
+    expect(markdown).toContain("- Set aside for you: 0\n");
     expect(markdown).toContain("## Needs a human\n\nNone.");
     expect(markdown).toContain("## Repairs made\n\nNone.");
     expect(markdown).toContain("| total | 0 |");

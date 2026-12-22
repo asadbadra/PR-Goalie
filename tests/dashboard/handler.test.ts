@@ -42,6 +42,17 @@ describe("handleRequest", () => {
     },
   );
 
+  it("serves the night's report, redacted, once it exists", async () => {
+    const withReport = { ...deps(), readReport: () => "# Report\nhunter2-hunter2\n" };
+    expect(await handleRequest("GET", "/report.md", withReport)).toEqual({
+      status: 200,
+      contentType: "text/markdown; charset=utf-8",
+      body: "# Report\n***\n",
+    });
+    expect((await handleRequest("GET", "/report.md", deps())).status).toBe(404);
+    expect((await handleRequest("GET", "/report.md", { ...deps(), readReport: () => undefined })).status).toBe(404);
+  });
+
   it("answers 404 when a file of the page is missing", async () => {
     const none = { ...deps(), readPublic: () => undefined };
     expect((await handleRequest("GET", "/", none)).status).toBe(404);

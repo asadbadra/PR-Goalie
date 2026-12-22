@@ -1,4 +1,7 @@
 import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const http = vi.hoisted(() => ({
@@ -91,6 +94,24 @@ describe("main, serving", () => {
     expect(await ask("POST", "/")).toMatchObject({ status: 405 });
     const snapshot = JSON.parse((await ask("GET", "/api/snapshot")).body) as { night: { status: string } };
     expect(snapshot.night.status).toBe("stale");
+  });
+
+  it("serves the night's report.md once it exists", async () => {
+    const run = mkdtempSync(join(tmpdir(), "goalie-report-"));
+    try {
+      await main(["--run", run]);
+      const ask = async () => {
+        const response = { writeHead: vi.fn(), end: vi.fn() };
+        http.handler?.({ method: "GET", url: "/report.md" }, response);
+        await vi.waitFor(() => expect(response.end).toHaveBeenCalled());
+        return { status: response.writeHead.mock.calls[0]?.[0], body: String(response.end.mock.calls[0]?.[0]) };
+      };
+      expect((await ask()).status).toBe(404);
+      writeFileSync(join(run, "report.md"), "# The night\n");
+      expect(await ask()).toEqual({ status: 200, body: "# The night\n" });
+    } finally {
+      rmSync(run, { recursive: true, force: true });
+    }
   });
 
   it("says so, and exits with 1, when it cannot listen", async () => {

@@ -465,9 +465,9 @@ describe("a crew with a model", () => {
     expect(target.pr(1).comments[0]?.body).not.toContain("How the crew");
 
     const report = night.runFile("report.md");
-    expect(report).toContain("- Diagnoser to Fixer: 2 (#2, #3)");
-    expect(report).toContain("- Reviewer back to Fixer: 1 (#2)");
-    expect(report).toContain("- To a human: 1 (#4)");
+    expect(report).toContain("- Nurse · Diagnoser to Builder · Fixer (Tirion): 2 (#2, #3)");
+    expect(report).toContain("- Guard · Reviewer back to Builder · Fixer (Tirion): 1 (#2)");
+    expect(report).toContain("- Set aside for you: 1 (#4)");
     expect(report).toContain("- From #2: lint: Cause: pr-bug.");
     expect(report).toContain("- Earlier lessons used: 1");
     expect(report).not.toContain("without a model");

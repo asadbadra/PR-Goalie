@@ -3,91 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PR Goalie: the night, live</title>
+  <title>PR Goalie: the hive</title>
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <header id="top">
-    <h1>PR Goalie</h1>
-    <span id="repo" class="muted"></span>
-    <span id="status" class="pill">…</span>
-    <span id="countdown" class="muted"></span>
-    <span id="heartbeat" class="muted"></span>
-  </header>
-  <div id="banner" role="status" hidden></div>
+  <div id="alert" class="alert" role="alert" hidden></div>
 
-  <main>
-    <section class="col">
-      <details id="setup">
-        <summary>Setup <span id="setup-summary" class="muted"></span></summary>
-        <ul id="setup-list"></ul>
-        <p class="muted small">Checked in the dashboard's own environment, which may differ from the night's.</p>
-      </details>
+  <main class="design">
+    <div class="head">
+      <div>
+        <div class="where" id="where"></div>
+        <h1 id="headline">Waking the hive…</h1>
+      </div>
+      <div class="status">
+        <span class="pill" id="pill"><i></i><span id="pill-text">…</span></span><br>
+        <span id="clock"></span>
+      </div>
+    </div>
 
-      <section aria-labelledby="crew-title">
-        <h2 id="crew-title">The crew</h2>
-        <div id="crew">
-          <div id="dot" class="dot" hidden aria-hidden="true"></div>
-        </div>
-        <p id="handoff-note" class="note" aria-live="polite"></p>
-      </section>
+    <div class="main">
+      <div class="card">
+        <h2>The comb: one cell per pull request <span>click a cell</span></h2>
+        <div class="comb" id="comb"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card inhand">
+        <h2 id="inhand-title">In hand now</h2>
+        <div class="title" id="d-title">Nothing in hand</div>
+        <div class="by" id="d-by"></div>
+        <div class="trail" id="d-trail"></div>
+        <div class="say" id="d-say" hidden></div>
+        <div id="d-receipt"></div>
+        <button class="linkish" id="d-follow" type="button" hidden>Follow the cell in hand again</button>
+      </div>
+    </div>
 
-      <section aria-labelledby="pipe-title">
-        <h2 id="pipe-title">In hand: <span id="current-title" class="muted">nothing</span></h2>
-        <ol id="pipeline"></ol>
-      </section>
-
-      <section aria-labelledby="queue-title">
-        <h2 id="queue-title">The queue</h2>
-        <div id="bar" role="img" aria-label="Pull requests by verdict"></div>
-        <ul id="legend"></ul>
-      </section>
-
-      <section aria-labelledby="pulls-title">
-        <h2 id="pulls-title">Pull requests</h2>
-        <label class="small">Show
-          <select id="filter">
-            <option value="all">all</option>
-            <option value="ready">ready</option>
-            <option value="repaired">repaired</option>
-            <option value="needs-human">needs-human</option>
-            <option value="outdated">outdated</option>
-            <option value="waiting">not done yet</option>
-          </select>
-        </label>
-        <div class="scroll">
-          <table>
-            <thead><tr><th>#</th><th>Verdict</th><th>Why</th><th>Min</th></tr></thead>
-            <tbody id="pulls"></tbody>
-          </table>
-        </div>
-      </section>
+    <section class="colony" aria-labelledby="colony-title">
+      <h2 class="label" id="colony-title">The colony</h2>
+      <div class="queenbar">
+        <span id="queen-bee"></span>
+        <div><div class="nm" id="queen-name">Queen <span>· runs the night</span></div><div class="doing" id="queen-text"></div></div>
+        <span class="st lead" id="queen-state"></span>
+      </div>
+      <div class="rooms" id="rooms">
+        <div class="dot" id="dot" hidden aria-hidden="true"></div>
+      </div>
+      <p class="note-line" id="handoff-note" aria-live="polite"></p>
     </section>
 
-    <section class="col">
-      <section id="help-panel" aria-labelledby="help-title">
-        <h2 id="help-title">Needs your help <span id="help-count" class="muted"></span></h2>
-        <h3>Blocked</h3>
-        <ul id="blocked"></ul>
-        <h3>Needs a human</h3>
-        <ul id="needs-human"></ul>
-      </section>
+    <div class="three">
+      <div class="card"><h2>Set aside for you <span id="aside-count"></span></h2><div class="reasons" id="aside"></div></div>
+      <div class="card"><h2>Hive memory <span id="memory-count"></span></h2><div id="memory"></div></div>
+      <div class="card"><h2>Stores and health</h2><div class="checks" id="chips"></div><div id="meters"></div></div>
+    </div>
 
-      <section aria-labelledby="learn-title">
-        <h2 id="learn-title">What the crew learned</h2>
-        <ul id="lessons"></ul>
-      </section>
+    <div class="card merge" id="merge" hidden>
+      <h2>Merge order <span>advice only: the crew never merges</span></h2>
+      <div id="merge-body"></div>
+    </div>
 
-      <section aria-labelledby="budget-title">
-        <h2 id="budget-title">Budgets</h2>
-        <div id="budgets"></div>
-      </section>
-
-      <section aria-labelledby="log-title">
-        <h2 id="log-title">Live log</h2>
-        <pre id="log" tabindex="0"></pre>
-      </section>
-    </section>
+    <details class="card logbox">
+      <summary><h2>Live log <span>last 50 lines</span></h2></summary>
+      <pre id="log" tabindex="0"></pre>
+    </details>
   </main>
   <script src="/app.js"></script>
 </body>

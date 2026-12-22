@@ -1,26 +1,13 @@
 "use strict";
-// Draws the snapshot. It decides nothing: every figure and every state comes from /api/snapshot.
-// Text from data is always set with textContent, never as markup.
+// Draws the hive from /api/snapshot. It decides nothing: every word, count and state comes from
+// the snapshot. Text from data always goes in with textContent, never as markup.
 
 const $ = (id) => document.getElementById(id);
-const ICONS = { done: "✔", current: "▶", failed: "✖", skipped: "–", pending: "○" };
-const STATE_WORDS = { idle: "○ idle", working: "● working", waiting: "◔ waiting", blocked: "⚠ blocked" };
-const VERDICT_MARK = { ready: "✔ ready", repaired: "✚ repaired", "needs-human": "⚠ needs-human", outdated: "– outdated" };
-const SETUP_MARK = { ok: "✔ ok", missing: "✖ missing", unknown: "? unknown" };
-const BLOCKED_TAG = {
-  "tirion-paused": "PAUSED",
-  "budget-used": "BUDGET",
-  "tirion-failed": "TIRION FAILED",
-  "reviewer-veto": "REVIEWER",
-};
-const BAR = ["ready", "repaired", "needsHuman", "outdated", "failed", "inProgress", "queued"];
-const BAR_CLASS = { needsHuman: "needs-human" };
-const BAR_WORDS = {
-  ready: "ready", repaired: "repaired", needsHuman: "needs-human", outdated: "outdated",
-  failed: "failed", inProgress: "in progress", queued: "queued",
-};
+const SVG = "http://www.w3.org/2000/svg";
+const ROOM_OF = { diagnoser: "diagnoser", fixer: "fixer", reviewer: "reviewer", human: "dancer" };
 
 let latest = null;
+let selected = null;
 let lastSeq = null;
 let noteTimer = null;
 
@@ -31,95 +18,222 @@ function el(tag, className, text) {
   return node;
 }
 
-function fill(parent, children) {
-  parent.replaceChildren(...children);
+function svg(tag, attributes) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
 }
 
-function duration(seconds) {
-  if (seconds === null || seconds === undefined) return "–";
-  const s = Math.max(0, Math.round(seconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return m > 0 ? `${m}m ${s % 60}s` : `${s}s`;
+/** The bee of the mock-up, drawn as nodes. */
+function bee(crown, body = "#f2c14e") {
+  const drawing = svg("svg", { class: "bee", viewBox: "0 0 50 40", "aria-hidden": "true" });
+  for (const cx of ["22", "33"]) {
+    drawing.append(svg("ellipse", { class: "w", cx, cy: "12", rx: "8", ry: "9", fill: "#fff", stroke: "#cdbf9f", opacity: ".92" }));
+  }
+  drawing.append(svg("ellipse", { cx: "27", cy: "25", rx: "15", ry: "10", fill: body }));
+  drawing.append(svg("path", { d: "M21 16.5v17M28 15.2v19.6M35 17v16", stroke: "#3a3226", "stroke-width": "3.2", "stroke-linecap": "round" }));
+  drawing.append(svg("circle", { cx: "12", cy: "24", r: "6.5", fill: "#3a3226" }));
+  drawing.append(svg("circle", { cx: "10", cy: "23", r: "1.3", fill: "#fff" }));
+  if (crown) {
+    drawing.append(svg("path", { d: "M4.5 16.5l1.5-8 3.8 4.6 3.2-6 2.6 6.4 3.4-3.4-.6 7z", fill: "#b8740f", stroke: "#fff", "stroke-width": ".8" }));
+  }
+  return drawing;
 }
 
 function safeLink(text, href) {
-  if (typeof href !== "string" || !href.startsWith("https://github.com/")) return el("span", null, text);
+  const isOurs = typeof href === "string" && (href.startsWith("https://github.com/") || href === "/report.md");
+  if (!isOurs) return el("span", null, text);
   const a = el("a", null, text);
   a.href = href;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
+  if (href.startsWith("https://")) {
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  }
   return a;
 }
 
-function drawTop(snapshot) {
-  const { night } = snapshot;
-  $("repo").textContent = night.repo ? `${night.repo}${night.mode ? ` · tirion ${night.mode}` : ""}` : "";
-  const pill = $("status");
-  pill.textContent = night.status;
-  pill.className = `pill ${night.status}`;
-  $("countdown").textContent = night.timeLeftSec === null ? "" : `time left ${duration(night.timeLeftSec)}`;
-  $("heartbeat").textContent =
-    night.lastHeartbeatAgeSec === null ? "" : `last heartbeat ${duration(night.lastHeartbeatAgeSec)} ago`;
-  const banner = $("banner");
-  const text = night.banner || snapshot.message || (night.resumed ? resumedText(night.resumed) : "");
-  banner.hidden = text === "";
-  banner.textContent = text;
-  banner.className = night.status === "finished" ? "finished" : "";
+function time(iso) {
+  return iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 }
 
-function resumedText({ pr, step }) {
-  return pr === null ? "Resumed after a restart." : `Resumed after a restart at PR ${pr}, step ${step}.`;
+function ago(seconds) {
+  if (seconds === null || seconds === undefined) return "";
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
-function drawSetup({ setup }) {
-  const missing = setup.filter(({ status }) => status === "missing").length;
-  $("setup").open = missing > 0;
-  $("setup-summary").textContent = missing > 0 ? `(${missing} missing)` : "(all ok)";
-  fill($("setup-list"), setup.map((item) => {
-    const li = el("li", null, `${SETUP_MARK[item.status]}  ${item.label}`);
-    if (item.status !== "ok") li.append(el("span", "help", `  ${item.help}`));
-    return li;
+function drawHead({ night, hive }) {
+  const alert = $("alert");
+  alert.hidden = !hive.alert;
+  alert.textContent = hive.alert || "";
+
+  const parts = [night.repo || "no repository yet"];
+  if (night.folder) parts.push(`night of ${night.folder}`);
+  if (night.startedAt) parts.push(`started ${time(night.startedAt)}, ends ${time(night.deadline)}`);
+  if (night.mode && night.mode !== "real") parts.push(`Tirion ${night.mode}: a dry run`);
+  $("where").textContent = parts.join(" · ");
+
+  const { before, highlight, after } = hive.headline;
+  const headline = $("headline");
+  headline.replaceChildren(document.createTextNode(before));
+  if (highlight) headline.append(el("em", null, highlight));
+  headline.append(document.createTextNode(after));
+
+  $("pill").className = `pill ${night.status}`;
+  $("pill-text").textContent = hive.pill;
+  const clock = [];
+  if (night.timeLeftSec !== null) clock.push(`${ago(night.timeLeftSec)} left`);
+  if (night.lastHeartbeatAgeSec !== null) clock.push(`last sign of life ${ago(night.lastHeartbeatAgeSec)} ago`);
+  $("clock").textContent = clock.join(" · ");
+}
+
+function drawComb({ hive }) {
+  const comb = $("comb");
+  const rows = [];
+  hive.cells.forEach((cell, index) => {
+    if (index % 10 === 0) rows.push(el("div", `row${(index / 10) % 2 ? " odd" : ""}`));
+    const button = el("button", `cell hex ${cell.state}${cell.pr === shownPr(hive) ? " sel" : ""}`);
+    button.type = "button";
+    button.setAttribute("aria-label", cell.label);
+    button.title = cell.label;
+    button.setAttribute("aria-pressed", String(cell.pr === selected));
+    const face = el("span", null, String(cell.pr));
+    face.append(el("small", null, cell.mark));
+    button.append(face);
+    button.addEventListener("click", () => {
+      selected = cell.pr;
+      drawComb(latest);
+      drawDetail(latest);
+    });
+    rows.at(-1).append(button);
+  });
+  comb.replaceChildren(...(rows.length > 0 ? rows : [el("p", "empty", "The comb is empty.")]));
+  $("legend").replaceChildren(...hive.legend.map(({ state, mark, label, count }) => {
+    const item = el("span");
+    item.append(el("i", `hex sw-${state}`));
+    item.append(document.createTextNode(`${mark ? `${mark} ` : ""}${label} `));
+    item.append(el("b", null, String(count)));
+    return item;
   }));
 }
 
-function drawCrew({ agents }) {
-  const crew = $("crew");
-  const cards = agents.map((agent) => {
-    const card = el("div", `card ${agent.state}`);
-    card.dataset.agent = agent.id;
-    card.append(el("div", "name", agent.name));
-    card.append(el("div", "state", `${STATE_WORDS[agent.state]}${agent.pr ? ` · PR ${agent.pr}` : ""}`));
-    if (agent.reason) card.append(el("div", "reason", agent.reason));
-    card.append(el("div", "action", agent.lastAction || "nothing yet"));
-    return card;
-  });
-  fill(crew, [...cards, $("dot")]);
+function shownPr(hive) {
+  return selected ?? hive.inHand;
 }
 
-const AGENT_OF = { diagnoser: "diagnoser", reviewer: "reviewer", fixer: "fixer", human: null };
+function drawDetail({ hive }) {
+  const pr = shownPr(hive);
+  const detail = hive.details.find((one) => one.pr === pr);
+  $("inhand-title").textContent = selected === null ? "In hand now" : "Selected cell";
+  $("d-follow").hidden = selected === null;
+  const title = $("d-title");
+  if (!detail) {
+    title.textContent = "Nothing in hand";
+    $("d-by").textContent = "";
+    $("d-trail").replaceChildren();
+    $("d-say").hidden = true;
+    $("d-receipt").replaceChildren();
+    return;
+  }
+  title.replaceChildren(safeLink(`#${detail.pr}`, detail.link));
+  if (detail.title) title.append(document.createTextNode(` · ${detail.title}`));
+  $("d-by").textContent = detail.summary;
+  $("d-trail").replaceChildren(...detail.steps.map((step) => {
+    const box = el("div", step.status);
+    box.append(el("i", "hex", step.mark));
+    box.append(document.createTextNode(step.name));
+    box.title = `${step.name}: ${step.status}`;
+    return box;
+  }));
+  const say = $("d-say");
+  say.hidden = !detail.message;
+  say.textContent = detail.message || "";
+  drawReceipt(detail.receipt);
+}
 
-function drawHandoffs({ handoffs }) {
+function drawReceipt(receipt) {
+  const box = $("d-receipt");
+  if (!receipt) {
+    box.replaceChildren();
+    return;
+  }
+  const details = el("details", "receipt");
+  details.append(el("summary", null, "Receipt"));
+  const table = el("table");
+  for (const [name, value] of receipt.rows) {
+    const row = el("tr");
+    row.append(el("td", null, name));
+    row.append(el("td", null, value));
+    table.append(row);
+  }
+  details.append(table);
+  box.replaceChildren(details);
+}
+
+function drawColony({ hive }) {
+  $("queen-bee").replaceChildren(bee(true, "#e9a92c"));
+  const name = $("queen-name");
+  const [bee0, role] = hive.queen.name.split(" · ");
+  name.replaceChildren(document.createTextNode(`${bee0} `), el("span", null, `· ${role}`));
+  $("queen-text").textContent = hive.queen.text;
+  $("queen-state").textContent = hive.queen.state;
+
+  const rooms = hive.rooms.map((room) => {
+    const isWorking = room.state === "Working";
+    const box = el("div", `room${isWorking ? " live working" : ""}${room.state === "Blocked" ? " blocked" : ""}`);
+    box.dataset.room = room.id;
+    box.append(el("span", "st tag", room.state));
+    box.append(el("h3", null, room.room));
+    box.append(el("div", "who", room.bee ? `${room.bee} · ${room.role}` : room.role));
+    if (room.id === "entrance") {
+      box.append(el("div", "big", String(room.count)));
+      box.append(el("p", null, room.text));
+      const mini = el("div", "mini");
+      for (let i = 0; i < Math.min(room.count, 12); i++) mini.append(el("i", "hex"));
+      box.append(mini);
+    } else {
+      box.append(bee(false));
+      box.append(el("p", null, room.text));
+    }
+    return box;
+  });
+  const dancer = el("div", "room dancer");
+  dancer.dataset.room = "dancer";
+  const [dancerBee, dancerRole] = hive.dancer.name.split(" · ");
+  dancer.append(el("h3", null, "Dance floor"));
+  dancer.append(el("div", "who", `${dancerBee} · ${dancerRole}`));
+  dancer.append(bee(false));
+  dancer.append(el("p", null, hive.dancer.text));
+  if (hive.dancer.reportLink) {
+    const p = el("p");
+    p.append(safeLink("Open report.md", hive.dancer.reportLink));
+    dancer.append(p);
+  }
+  $("rooms").replaceChildren(...rooms, dancer, $("dot"));
+}
+
+function drawHandoff({ handoffs }) {
   const newest = handoffs[0];
   const seen = lastSeq;
   lastSeq = newest ? newest.seq : (lastSeq ?? -1);
   // The first snapshot only sets the mark: a handoff from before the page opened is not new.
   if (!newest || seen === null || newest.seq <= seen) return;
-  const note = `${newest.from} → ${newest.to} (PR ${newest.pr}): ${newest.reason}${newest.overruled ? ` [${newest.overruled}]` : ""}`;
-  $("handoff-note").textContent = note;
+  const names = { diagnoser: "Nurse", fixer: "Builder", reviewer: "Guard", human: "you" };
+  $("handoff-note").textContent =
+    `${names[newest.from] || newest.from} → ${names[newest.to] || newest.to} (#${newest.pr}): ${newest.reason}`;
   clearTimeout(noteTimer);
   noteTimer = setTimeout(() => { $("handoff-note").textContent = ""; }, 8000);
-  travel(AGENT_OF[newest.from], AGENT_OF[newest.to] ?? "fixer");
+  travel(ROOM_OF[newest.from], ROOM_OF[newest.to]);
 }
 
 function travel(from, to) {
-  const crew = $("crew");
-  const a = crew.querySelector(`[data-agent="${from}"]`);
-  const b = crew.querySelector(`[data-agent="${to}"]`);
+  const rooms = $("rooms");
+  const a = rooms.querySelector(`[data-room="${from}"]`);
+  const b = rooms.querySelector(`[data-room="${to}"]`);
   const dot = $("dot");
   if (!a || !b) return;
-  const centre = (card) => [card.offsetLeft + card.offsetWidth / 2, card.offsetTop + card.offsetHeight / 2];
+  const centre = (room) => [room.offsetLeft + room.offsetWidth / 2, room.offsetTop + room.offsetHeight / 2];
   const [x1, y1] = centre(a);
   const [x2, y2] = centre(b);
   dot.hidden = false;
@@ -134,98 +248,72 @@ function travel(from, to) {
   setTimeout(() => { dot.hidden = true; }, 3000);
 }
 
-function drawPipeline({ current }) {
-  $("current-title").textContent = current
-    ? `PR ${current.pr}${current.title ? ` · ${current.title}` : ""}${current.step ? ` · ${current.step} for ${duration(current.stepSeconds)}` : ""}`
-    : "nothing";
-  const steps = current ? current.steps : [];
-  fill($("pipeline"), steps.map((step) => {
-    const li = el("li", step.status);
-    li.append(el("span", "icon", ICONS[step.status]));
-    li.append(el("span", null, step.name));
-    li.append(el("span", "result", step.result || step.status));
-    return li;
+function drawAside({ hive }) {
+  const total = hive.aside.reduce((sum, group) => sum + group.prs.length, 0);
+  $("aside-count").textContent = `${total} pull request${total === 1 ? "" : "s"}`;
+  $("aside").replaceChildren(...hive.aside.map((group) => {
+    const row = el("div", `reason${group.prs.length === 0 ? " zero" : ""}`);
+    row.append(el("b", "n", String(group.prs.length)));
+    const text = el("p", null, group.label);
+    const list = el("span");
+    if (group.prs.length === 0) list.textContent = "none so far tonight";
+    group.prs.forEach(({ pr, link }, index) => {
+      if (index > 0) list.append(document.createTextNode(", "));
+      list.append(safeLink(`#${pr}`, link));
+    });
+    text.append(list);
+    row.append(text);
+    return row;
   }));
 }
 
-function drawQueue({ counts }) {
-  const total = BAR.reduce((sum, key) => sum + counts[key], 0);
-  fill($("bar"), BAR.filter((key) => counts[key] > 0).map((key) => {
-    const part = el("span", `c-${BAR_CLASS[key] || key}`);
-    part.style.width = `${(counts[key] / total) * 100}%`;
-    part.title = `${BAR_WORDS[key]}: ${counts[key]}`;
-    return part;
-  }));
-  fill($("legend"), BAR.map((key) => {
-    const li = el("li");
-    li.append(el("span", `swatch c-${BAR_CLASS[key] || key}`));
-    li.append(document.createTextNode(`${BAR_WORDS[key]} ${counts[key]}`));
-    return li;
-  }));
+function drawMemory({ hive }) {
+  const uses = hive.memory.reduce((sum, lesson) => sum + lesson.usedBy.length, 0);
+  $("memory-count").textContent = `${hive.memory.length} lesson${hive.memory.length === 1 ? "" : "s"}, used ${uses} time${uses === 1 ? "" : "s"}`;
+  $("memory").replaceChildren(...(hive.memory.length === 0
+    ? [el("p", "empty", "Nothing learned yet.")]
+    : hive.memory.map((lesson) => {
+      const note = el("div", "note");
+      note.append(el("b", null, `From #${lesson.pr}`));
+      note.append(document.createTextNode(` · ${lesson.text}`));
+      if (lesson.usedBy.length > 0) note.append(el("i", null, ` Used on ${lesson.usedBy.map((pr) => `#${pr}`).join(", ")}.`));
+      return note;
+    })));
 }
 
-function drawHelp({ blocked, needsHuman }) {
-  const active = blocked.filter((item) => item.active).length;
-  $("help-count").textContent = `(${active + needsHuman.length} to look at)`;
-  fill($("blocked"), blocked.length === 0 ? [el("li", "empty", "Nothing is blocked.")] : blocked.map((item) => {
-    const li = el("li");
-    li.append(el("span", item.active ? "tag" : "tag old", BLOCKED_TAG[item.kind] || item.kind));
-    const when = new Date(item.time).toLocaleTimeString();
-    li.append(document.createTextNode(`${when}${item.pr ? ` · PR ${item.pr}` : ""} · ${item.reason}`));
-    if (item.until) li.append(document.createTextNode(` Repairs start again at ${new Date(item.until).toLocaleTimeString()}.`));
-    return li;
-  }));
-  fill($("needs-human"), needsHuman.length === 0 ? [el("li", "empty", "No pull request needs a person.")] : needsHuman.map((item) => {
-    const li = el("li");
-    li.append(el("span", "tag", "HUMAN"));
-    li.append(safeLink(`PR ${item.pr}`, item.link));
-    li.append(document.createTextNode(` · ${item.reason}`));
-    return li;
-  }));
-}
-
-function drawPulls({ pulls }) {
-  const wanted = $("filter").value;
-  const rows = pulls.filter((pull) => (
-    wanted === "all" || (wanted === "waiting" ? pull.verdict === null : pull.verdict === wanted)
-  ));
-  fill($("pulls"), rows.map((pull) => {
-    const tr = el("tr");
-    const number = el("td");
-    number.append(safeLink(String(pull.pr), pull.link));
-    tr.append(number);
-    tr.append(el("td", null, pull.verdict ? VERDICT_MARK[pull.verdict] : `… ${pull.state}`));
-    tr.append(el("td", null, pull.reason));
-    tr.append(el("td", null, pull.minutes === null ? "" : String(pull.minutes)));
-    return tr;
-  }));
-}
-
-function drawLessons({ lessons }) {
-  const items = lessons.stored.map((lesson) => el("li", null, `From PR ${lesson.pr}: ${lesson.text}`));
-  for (const use of lessons.used) {
-    items.push(el("li", "muted", `PR ${use.pr} used the lesson from PR ${use.fromPr}.`));
+function drawHealth({ hive }) {
+  const chips = [];
+  for (const chip of hive.health.chips) {
+    chips.push(el("span", chip.ok ? null : "bad", `${chip.ok ? "✓" : "!"} ${chip.text}`));
+    if (chip.help) chips.push(el("span", "help", chip.help));
   }
-  fill($("lessons"), items.length === 0 ? [el("li", "empty", "Nothing learned yet.")] : items);
+  $("chips").replaceChildren(...chips);
+  $("meters").replaceChildren(...hive.health.meters.map((meter) => {
+    const row = el("div", "meter");
+    row.append(document.createTextNode(meter.label));
+    const track = el("span");
+    const fill = el("i");
+    fill.style.width = `${meter.limit > 0 ? Math.min(100, (meter.used / meter.limit) * 100) : 0}%`;
+    track.append(fill);
+    row.append(track);
+    row.append(el("b", null, meter.text));
+    return row;
+  }));
 }
 
-function drawBudgets({ budgets }) {
-  const meters = [
-    ["Tirion runs this hour", budgets.tirionHour],
-    ["Tirion runs this night", budgets.tirionNight],
-    ["Model calls", budgets.modelCalls],
-  ];
-  fill($("budgets"), meters.map(([label, { used, limit }]) => {
-    const ratio = limit > 0 ? used / limit : 0;
-    const box = el("div", "meter");
-    box.append(el("div", "small", `${label}: ${used} of ${limit}${ratio >= 1 ? " (used up)" : ""}`));
-    const track = el("div", "track");
-    const bar = el("div", `fill${ratio >= 1 ? " full" : ratio >= 0.75 ? " high" : ""}`);
-    bar.style.width = `${Math.min(100, ratio * 100)}%`;
-    track.append(bar);
-    box.append(track);
-    return box;
-  }));
+function drawMerge({ hive }) {
+  const advice = hive.mergeOrder;
+  $("merge").hidden = !advice;
+  if (!advice) return;
+  const body = [el("p", null, advice.summary)];
+  for (const group of advice.groups) body.push(el("p", null, group));
+  if (advice.order.length > 0) {
+    body.push(el("p", null, "Suggested order:"));
+    const list = el("ol");
+    for (const pr of advice.order) list.append(el("li", null, `#${pr}`));
+    body.push(list);
+  }
+  $("merge-body").replaceChildren(...body);
 }
 
 function drawLog({ logTail }) {
@@ -237,16 +325,16 @@ function drawLog({ logTail }) {
 
 function draw(snapshot) {
   latest = snapshot;
-  drawTop(snapshot);
-  drawSetup(snapshot);
-  drawCrew(snapshot);
-  drawHandoffs(snapshot);
-  drawPipeline(snapshot);
-  drawQueue(snapshot);
-  drawHelp(snapshot);
-  drawPulls(snapshot);
-  drawLessons(snapshot);
-  drawBudgets(snapshot);
+  if (selected !== null && !snapshot.hive.details.some((one) => one.pr === selected)) selected = null;
+  drawHead(snapshot);
+  drawComb(snapshot);
+  drawDetail(snapshot);
+  drawColony(snapshot);
+  drawHandoff(snapshot);
+  drawAside(snapshot);
+  drawMemory(snapshot);
+  drawHealth(snapshot);
+  drawMerge(snapshot);
   drawLog(snapshot);
 }
 
@@ -259,14 +347,20 @@ async function poll() {
     if (!response.ok) throw new Error(`status ${response.status}`);
     draw(await response.json());
   } catch {
-    const banner = $("banner");
-    banner.hidden = false;
-    banner.textContent = "Cannot reach the dashboard server. Is the command still running?";
+    const alert = $("alert");
+    alert.hidden = false;
+    alert.textContent = "Cannot reach the dashboard server. Is the command still running?";
   } finally {
     busy = false;
   }
 }
 
-$("filter").addEventListener("change", () => { if (latest) drawPulls(latest); });
+$("d-follow").addEventListener("click", () => {
+  selected = null;
+  if (latest) {
+    drawComb(latest);
+    drawDetail(latest);
+  }
+});
 poll();
 setInterval(poll, 2000);

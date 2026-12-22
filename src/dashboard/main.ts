@@ -74,6 +74,14 @@ export async function main(args: string[]): Promise<number | undefined> {
       handleRequest(method, url, {
         snapshot,
         redact,
+        readReport: () => {
+          if (runDir === null) return undefined;
+          try {
+            return readFileSync(join(runDir, "report.md"), "utf8");
+          } catch {
+            return undefined;
+          }
+        },
         readPublic: (name) => {
           try {
             return readFileSync(fileURLToPath(new URL(name, publicDir)), "utf8");

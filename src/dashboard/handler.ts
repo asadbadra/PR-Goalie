@@ -10,6 +10,8 @@ export interface HandlerDeps {
   snapshot: () => Promise<unknown>;
   /** The text of a file of the page. */
   readPublic: (name: string) => string | undefined;
+  /** The night's report.md, when it exists. */
+  readReport?: () => string | undefined;
   redact: Redact;
 }
 
@@ -37,7 +39,7 @@ export function redactAll(value: unknown, redact: Redact): unknown {
   return value;
 }
 
-/** What to answer to one request. Only GET, and only four addresses. */
+/** What to answer to one request. Only GET, and only five addresses. */
 export async function handleRequest(method: string, url: string, deps: HandlerDeps): Promise<Reply> {
   if (method !== "GET") return text(405, "Only GET is allowed.\n");
   const path = url.split("?")[0] ?? "/";
@@ -50,6 +52,11 @@ export async function handleRequest(method: string, url: string, deps: HandlerDe
       // What went wrong may name a file, so the page gets no detail.
       return text(500, "The snapshot could not be made.\n");
     }
+  }
+  if (path === "/report.md") {
+    const report = deps.readReport?.();
+    if (report === undefined) return text(404, "There is no report yet.\n");
+    return { status: 200, contentType: "text/markdown; charset=utf-8", body: deps.redact(report) };
   }
   const page = Object.hasOwn(PAGE_FILES, path) ? PAGE_FILES[path] : undefined;
   const body = page && deps.readPublic(page.file);

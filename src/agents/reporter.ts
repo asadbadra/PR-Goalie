@@ -2,6 +2,7 @@ import { agent, type ModelProvider } from "@future-agi/omega-core";
 import type { QueueStatus } from "../state/queue.js";
 import type { Handoff, PrResult } from "../types.js";
 import { ask, buildPrompt, limitText, type MakeApp, sentencesOf, strictObject } from "./ask.js";
+import { hiveName } from "../dashboard/hive.js";
 import type { Lesson } from "./lessons.js";
 
 export interface ReportInput {
@@ -117,9 +118,9 @@ function handoffSection(results: PrResult[]): string {
   return [
     "## Handoffs",
     "",
-    line("Diagnoser to Fixer", ({ from, to }) => from === "diagnoser" && to === "fixer"),
-    line("Reviewer back to Fixer", ({ from, to }) => from === "reviewer" && to === "fixer"),
-    line("To a human", ({ to }) => to === "human"),
+    line(`${hiveName("diagnoser")} to ${hiveName("fixer")}`, ({ from, to }) => from === "diagnoser" && to === "fixer"),
+    line(`${hiveName("reviewer")} back to ${hiveName("fixer")}`, ({ from, to }) => from === "reviewer" && to === "fixer"),
+    line("Set aside for you", ({ to }) => to === "human"),
   ].join("\n");
 }
 
