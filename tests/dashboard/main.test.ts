@@ -1,7 +1,10 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const http = vi.hoisted(() => ({ handler: undefined as undefined | ((req: unknown, res: unknown) => void) }));
+const http = vi.hoisted(() => ({
+  handler: undefined as undefined | ((req: unknown, res: unknown) => void),
+  failWith: undefined as undefined | Error,
+}));
 const listen = vi.hoisted(() => vi.fn());
 vi.mock("node:http", () => ({
   createServer: (handler: (req: unknown, res: unknown) => void) => {
@@ -9,8 +12,9 @@ vi.mock("node:http", () => ({
     const server = Object.assign(new EventEmitter(), {
       listen: (...args: unknown[]) => {
         listen(...args);
-        const callback = args.at(-1) as () => void;
-        callback();
+        const failure = http.failWith;
+        if (failure) queueMicrotask(() => server.emit("error", failure));
+        else (args.at(-1) as () => void)();
       },
     });
     return server;
@@ -24,7 +28,10 @@ beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  http.failWith = undefined;
+});
 
 describe("parseDashboardArgs", () => {
   it("has defaults", () => {
@@ -66,6 +73,31 @@ describe("main", () => {
     expect(vi.mocked(console.log).mock.calls[0]?.[0]).toBe(
       "Dashboard for /nowhere/runs/2026-12-21: open http://127.0.0.1:4999",
     );
+  });
+});
+
+describe("main, serving", () => {
+  it("serves the page files that the build copies, and refuses everything else", async () => {
+    await main(["--run", "/nowhere/runs/2026-12-21"]);
+    const ask = async (method: string, url: string) => {
+      const response = { writeHead: vi.fn(), end: vi.fn() };
+      http.handler?.({ method, url }, response);
+      await vi.waitFor(() => expect(response.end).toHaveBeenCalled());
+      return { status: response.writeHead.mock.calls[0]?.[0], body: String(response.end.mock.calls[0]?.[0]) };
+    };
+    expect(await ask("GET", "/")).toMatchObject({ status: 200, body: expect.stringContaining("<title>") });
+    expect(await ask("GET", "/app.js")).toMatchObject({ status: 200, body: expect.stringContaining("textContent") });
+    expect((await ask("GET", "/app.css")).status).toBe(200);
+    expect(await ask("POST", "/")).toMatchObject({ status: 405 });
+    const snapshot = JSON.parse((await ask("GET", "/api/snapshot")).body) as { night: { status: string } };
+    expect(snapshot.night.status).toBe("stale");
+  });
+
+  it("says so, and exits with 1, when it cannot listen", async () => {
+    http.failWith = new Error("listen EADDRINUSE");
+    expect(await main(["--port", "4317"])).toBe(1);
+    expect(vi.mocked(console.error).mock.calls[0]?.[0]).toContain("could not start: listen EADDRINUSE");
+    expect(console.log).not.toHaveBeenCalled();
   });
 });
 

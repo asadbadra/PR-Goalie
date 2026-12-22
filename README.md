@@ -45,6 +45,24 @@ Settings come from environment variables:
 | `MAX_TIRION_RUNS_PER_NIGHT` | Default 20. |
 | `MAX_MODEL_CALLS` | Per night. Default 1500. |
 
+## Watch the night live
+
+Start the night in one terminal. In another, from the same folder, run:
+
+```sh
+npm run dashboard -- [--run runs/<night>] [--port 4317] [--hours 6]
+```
+
+Then open the address it prints, `http://127.0.0.1:4317`. It reads the night's files and nothing else: it changes nothing, and runs no `gh`, `git`, Tirion or model. It listens on your own machine only, and works offline. Without `--run` it shows the newest night under `runs/`. `--hours` is the night's length, for the countdown; use the same value as the night.
+
+- **Top bar:** the repository, the status (running, paused, finished, stopped, or stale when no heartbeat came for over 3 minutes), the time left and the last heartbeat. A banner appears when the night is paused, stale, stopped or finished, or was resumed.
+- **Setup:** `gh`, `tirion`, the model settings and `SONAR_PROJECT_KEY`, checked in the dashboard's own environment. It opens by itself when something is missing.
+- **The crew:** the Diagnoser, Fixer (Tirion), Reviewer and Reporter, with what each is doing and its last action. A dot travels between two cards when work is handed over.
+- **In hand:** the pull request being worked on, and its eight steps: done, current, failed or skipped.
+- **The queue:** the pull requests by verdict. **Pull requests** lists each one and can be filtered.
+- **Needs your help:** what is blocked (repairs paused, repair budget used, failed Tirion runs, vetoes) and the pull requests that need a person, with links.
+- **What the crew learned, Budgets and Live log:** the stored lessons, the Tirion and model budgets, and the end of the log.
+
 ## The crew
 
 The Diagnoser, the Reviewer and the Reporter are agents on the Omega framework. The Fixer is Tirion, and it alone edits code.

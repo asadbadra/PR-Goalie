@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -86,6 +86,20 @@ describe("createSource", () => {
 
     utimesSync(file, 2000, 2000);
     expect((await snapshot()).night.lastHeartbeatAgeSec).toBe(591);
+  });
+
+  it("looks for programs without running them, also in folders that are not there", async () => {
+    const bin = join(dir, "bin");
+    mkdirSync(bin);
+    write(join(bin, "gh"), "#!/bin/sh\necho ran > ran.txt\n");
+    const env = { PATH: `${join(dir, "nothing")}:${bin}` };
+    const snapshot = await createSource({
+      runDir: null, runsDir, stateRoot, hours: 6, env, now: () => T0,
+    })();
+    const status = (id: string) => snapshot.setup.find((item) => item.id === id)?.status;
+    expect(status("gh")).toBe("ok");
+    expect(status("tirion")).toBe("missing");
+    expect(existsSync(join(dir, "ran.txt"))).toBe(false);
   });
 
   it("shows the setup and no night when nothing has run", async () => {

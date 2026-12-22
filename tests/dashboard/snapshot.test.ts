@@ -228,6 +228,61 @@ describe("other states of a night", () => {
   });
 });
 
+describe("a log with lines that have fields missing", () => {
+  const sparse = logOf(
+    [0, "started queued=1"],
+    [1, "pr=7 step=sync"],
+    [2, "pr=7 step=handoff"],
+    [3, "pr=7 step=handoff from=reviewer"],
+    [4, "pr=7 step=tirion result=failed"],
+    [5, "pr=7 step=tirion result=not-started"],
+    [6, "step=repairs-paused"],
+    [7, "pr=7 step=lesson-stored"],
+    [8, "step=lesson-used"],
+    [9, "pr=7 step=budget"],
+    [10, "pr=7 step=repair"],
+    [11, "heartbeat"],
+  );
+
+  it("still gives a snapshot, with empty text where the log said nothing", () => {
+    const odd: PrResult = { ...results[0]!, pr: 8, startedAt: "never", finishedAt: "never" };
+    const snapshot = buildSnapshot(
+      input({ entries: parseLog(sparse), results: [odd], queue: null, night: null, now: T0 + 30_000 }),
+    );
+    expect(snapshot.handoffs.map(({ from, to, reason, pr }) => [from, to, reason, pr])).toEqual([
+      ["reviewer", "", "", 7],
+      ["", "", "", 7],
+    ]);
+    expect(snapshot.pulls).toMatchObject([{ pr: 8, minutes: null }]);
+    expect(snapshot.lessons.stored).toEqual([{ pr: 7, text: "", time: stamp(7) }]);
+    expect(snapshot.lessons.used).toEqual([{ pr: 0, fromPr: null, text: "", time: stamp(8) }]);
+    expect(snapshot.blocked.map(({ kind }) => kind)).toEqual(["tirion-paused", "tirion-failed", "reviewer-veto"]);
+    expect(snapshot.blocked[1]?.reason).toBe("Tirion run failed: no summary");
+    expect(snapshot.budgets).toEqual({
+      tirionHour: { used: 0, limit: 4 },
+      tirionNight: { used: 0, limit: 20 },
+      modelCalls: { used: 0, limit: 1500 },
+    });
+    expect(agent(snapshot, "fixer").lastAction).toBe("Tirion did not start on PR 7: ");
+    expect(agent(snapshot, "diagnoser").lastAction).toBeNull();
+  });
+
+  it("words a Tirion run that has no result and no summary", () => {
+    const entries = parseLog(logOf([0, "started queued=1"], [1, "pr=7 step=tirion mode=real"], [2, "heartbeat"]));
+    const snapshot = buildSnapshot(input({ entries, now: T0 + 30_000 }));
+    expect(agent(snapshot, "fixer").lastAction).toBe("Tirion on PR 7 : ");
+  });
+
+  it("has no pull request for a reviewer action that names none", () => {
+    const entries = parseLog(
+      logOf([0, "started queued=1"], [1, "step=handoff from=reviewer to=fixer reason=x"], [2, "heartbeat"]),
+    );
+    expect(agent(buildSnapshot(input({ entries, now: T0 + 30_000 })), "reviewer").lastAction).toBe(
+      "Sent  back to the Fixer: x",
+    );
+  });
+});
+
 describe("what needs attention", () => {
   const needsHuman: PrResult = {
     pr: 4,
@@ -245,6 +300,12 @@ describe("what needs attention", () => {
     ]);
     expect(snapshot.counts.needsHuman).toBe(1);
     expect(buildSnapshot(input({ results: [needsHuman], repo: null })).needsHuman[0]?.link).toBeNull();
+  });
+
+  it("lists the newest pull request that needs a person first", () => {
+    const older = { ...needsHuman, pr: 6, finishedAt: stamp(300) };
+    const snapshot = buildSnapshot(input({ results: [older, needsHuman] }));
+    expect(snapshot.needsHuman.map(({ pr }) => pr)).toEqual([4, 6]);
   });
 
   it("shows a repair the Reviewer vetoed, and the Reviewer's last action", () => {

@@ -43,6 +43,7 @@ describe("parseLogLine", () => {
       next: "1",
     });
     expect(parseFields('empty="" other=x')).toEqual({ empty: "", other: "x" });
+    expect(parseFields('bad="an \\q escape"')).toBeNull();
   });
 
   it("reads an event without a pull request", () => {

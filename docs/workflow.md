@@ -83,6 +83,10 @@ End with the line `Ready for review: PR #<number>`.
 
 `git push`, `gh` and `curl` need network access. If the sandbox blocks a command, or it asks for a permission you do not have, stop and print the exact commands for the human to run. Do not look for another way around the block.
 
+## The dashboard is read-only
+
+`npm run dashboard` shows a night live in a browser. It only reads the files of `runs/` and `state/`. It never writes to them, never calls `gh`, `git`, Tirion or a model, and never changes a night, so it is safe to run at any time, also while a night is going on.
+
 ## Never
 
 - Merge without the human's approval in this session.

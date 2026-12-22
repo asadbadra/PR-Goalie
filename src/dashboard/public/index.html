@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PR Goalie: the night, live</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header id="top">
+    <h1>PR Goalie</h1>
+    <span id="repo" class="muted"></span>
+    <span id="status" class="pill">…</span>
+    <span id="countdown" class="muted"></span>
+    <span id="heartbeat" class="muted"></span>
+  </header>
+  <div id="banner" role="status" hidden></div>
+
+  <main>
+    <section class="col">
+      <details id="setup">
+        <summary>Setup <span id="setup-summary" class="muted"></span></summary>
+        <ul id="setup-list"></ul>
+        <p class="muted small">Checked in the dashboard's own environment, which may differ from the night's.</p>
+      </details>
+
+      <section aria-labelledby="crew-title">
+        <h2 id="crew-title">The crew</h2>
+        <div id="crew">
+          <div id="dot" class="dot" hidden aria-hidden="true"></div>
+        </div>
+        <p id="handoff-note" class="note" aria-live="polite"></p>
+      </section>
+
+      <section aria-labelledby="pipe-title">
+        <h2 id="pipe-title">In hand: <span id="current-title" class="muted">nothing</span></h2>
+        <ol id="pipeline"></ol>
+      </section>
+
+      <section aria-labelledby="queue-title">
+        <h2 id="queue-title">The queue</h2>
+        <div id="bar" role="img" aria-label="Pull requests by verdict"></div>
+        <ul id="legend"></ul>
+      </section>
+
+      <section aria-labelledby="pulls-title">
+        <h2 id="pulls-title">Pull requests</h2>
+        <label class="small">Show
+          <select id="filter">
+            <option value="all">all</option>
+            <option value="ready">ready</option>
+            <option value="repaired">repaired</option>
+            <option value="needs-human">needs-human</option>
+            <option value="outdated">outdated</option>
+            <option value="waiting">not done yet</option>
+          </select>
+        </label>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>#</th><th>Verdict</th><th>Why</th><th>Min</th></tr></thead>
+            <tbody id="pulls"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section class="col">
+      <section id="help-panel" aria-labelledby="help-title">
+        <h2 id="help-title">Needs your help <span id="help-count" class="muted"></span></h2>
+        <h3>Blocked</h3>
+        <ul id="blocked"></ul>
+        <h3>Needs a human</h3>
+        <ul id="needs-human"></ul>
+      </section>
+
+      <section aria-labelledby="learn-title">
+        <h2 id="learn-title">What the crew learned</h2>
+        <ul id="lessons"></ul>
+      </section>
+
+      <section aria-labelledby="budget-title">
+        <h2 id="budget-title">Budgets</h2>
+        <div id="budgets"></div>
+      </section>
+
+      <section aria-labelledby="log-title">
+        <h2 id="log-title">Live log</h2>
+        <pre id="log" tabindex="0"></pre>
+      </section>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
