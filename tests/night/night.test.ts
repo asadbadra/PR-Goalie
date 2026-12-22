@@ -552,12 +552,27 @@ describe("the Guard", () => {
     expect(night.runFile("report.md")).toContain("| needs-human | 1 | #1 |");
   });
 
-  it("lets an honest repair through", async () => {
+  it("lets an honest repair through, and gives its verdict a receipt", async () => {
     const night = setup();
     night.target.openPr({ "src/one.txt": "BAD\n" });
+    night.target.openPr({ "src/two.txt": "ok\n" });
     await night.run();
-    expect(night.verdicts()).toEqual({ 1: "repaired" });
+    expect(night.verdicts()).toEqual({ 1: "repaired", 2: "ready" });
     expect(night.logLines(/pr=1 step=guard result=passed/)).toHaveLength(1);
+
+    const receipt = JSON.parse(night.runFile("receipts/pr-1.json"));
+    expect(receipt).toMatchObject({
+      pr: 1, verdict: "repaired",
+      commits: { head: night.target.sha("pr/1"), repaired: night.target.sha("nightshift/pr-1") },
+      sonar: { status: "passed", analysedCommit: night.target.sha("nightshift/pr-1") },
+      repair: { status: "repaired" },
+    });
+    expect(receipt.checks.map(({ name, exitCode }: { name: string; exitCode: number }) => `${name}:${exitCode}`)).toEqual([
+      "install:null", "lint:0", "docs:0",
+    ]);
+    expect(receipt.guard.every(({ passed }: { passed: boolean }) => passed)).toBe(true);
+    expect(night.runFile("receipts/pr-2.md")).toContain("# Receipt for pull request 2");
+    expect(night.target.pr(1).comments[0]?.body).toContain("<details><summary>Receipt</summary>");
   });
 
   it("refuses a resolution of conflicts that drops a test of the pull request", async () => {

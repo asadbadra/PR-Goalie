@@ -45,6 +45,20 @@ describe("createSource", () => {
     expect(snapshot.logTail.length).toBeGreaterThan(10);
   });
 
+  it("shows each cell's receipt, passing over ones it cannot read", async () => {
+    const run = join(runsDir, "2026-12-21");
+    write(join(run, "night-shift.log"), runningLog());
+    write(join(run, "results.json"), JSON.stringify(results));
+    writeNight();
+    mkdirSync(join(run, "receipts"));
+    write(join(run, "receipts", "pr-1.json"), JSON.stringify({ pr: 1, startedAt: "a", finishedAt: "b", lessonsUsed: 2 }));
+    write(join(run, "receipts", "pr-2.json"), "{");
+    write(join(run, "receipts", "pr-1.md"), "# not read");
+    const { details } = (await source()()).hive;
+    expect(details.find(({ pr }) => pr === 1)?.receipt?.rows).toContainEqual(["Lessons used", "2"]);
+    expect(details.find(({ pr }) => pr === 2)?.receipt).toBeNull();
+  });
+
   it("takes the limits from the environment when the log has not shown them", async () => {
     const run = join(runsDir, "2026-12-21");
     write(join(run, "night-shift.log"), logOf([0, "started queued=1"]));

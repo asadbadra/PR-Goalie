@@ -3,6 +3,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { isRecord, readIfExists } from "../scout/files.js";
 import type { PrResult } from "../types.js";
+import type { Receipt } from "../workflow/receipt.js";
 import { completeLines, type LogEntry, parseLog } from "./parse-log.js";
 import { checkSetup } from "./setup.js";
 import { buildSnapshot, type NightFile, type QueueItem, type Snapshot } from "./snapshot.js";
@@ -38,6 +39,22 @@ async function readJson(file: string): Promise<unknown> {
     // Half written, or damaged: the page shows what it can.
     return null;
   }
+}
+
+/** The receipts in a folder. A night from before receipts has none, and a broken one is passed over. */
+async function readReceipts(dir: string): Promise<Receipt[]> {
+  let names: string[];
+  try {
+    names = (await readdir(dir)).filter((name) => /^pr-\d+\.json$/.test(name));
+  } catch {
+    return [];
+  }
+  const receipts: Receipt[] = [];
+  for (const name of names) {
+    const data = await readJson(join(dir, name));
+    if (isRecord(data) && typeof data.pr === "number") receipts.push(data as unknown as Receipt);
+  }
+  return receipts;
 }
 
 /** The night's own state folder, found by the folder name saved in it. Nothing is created. */
@@ -108,7 +125,9 @@ export function createSource(options: SourceOptions): () => Promise<Snapshot> {
     const queue = found === null ? null : await readJson(join(found.dir, "queue.json"));
     const report = runDir === null ? null : await stat(join(runDir, "report.md")).catch(() => null);
 
+    const receipts = runDir === null ? [] : await readReceipts(join(runDir, "receipts"));
     return buildSnapshot({
+      receipts,
       now: now(),
       entries,
       lines,

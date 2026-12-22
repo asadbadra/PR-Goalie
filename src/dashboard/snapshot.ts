@@ -1,6 +1,7 @@
 import type { PrResult } from "../types.js";
 import { STEP_NAMES, type StepName } from "../workflow/steps.js";
 import { beeName, HIVE, hiveName, TRAIL } from "./hive.js";
+import type { Receipt } from "../workflow/receipt.js";
 import type { LogEntry } from "./parse-log.js";
 import type { SetupItem } from "./setup.js";
 
@@ -43,6 +44,8 @@ export interface SnapshotInput {
   /** Used when the log has not shown a limit yet. */
   limits: { tirionHour: number; tirionNight: number; modelCalls: number };
   setup: SetupItem[];
+  /** The receipts of the night. Older nights have none. */
+  receipts?: Receipt[];
 }
 
 export interface PipelineStep {
@@ -232,6 +235,8 @@ export interface CellDetail {
   steps: TrailStep[];
   /** The last handoff, as "Nurse → Builder: …". */
   message: string | null;
+  /** The receipt of the verdict, as label and value, when there is one. */
+  receipt: { rows: [string, string][] } | null;
 }
 
 export interface Room {
@@ -701,7 +706,34 @@ function detailOf(
       ? `${beeName(handoff.fields.from ?? "")} → ${beeName(handoff.fields.to ?? "")}: ${handoff.fields.reason ?? ""}` +
         (handoff.fields.overruled ? ` (${handoff.fields.overruled})` : "")
       : null,
+    receipt: receiptOf(input.receipts?.find((one) => one.pr === cell.pr)),
   };
+}
+
+const sha = (text: string | null | undefined) => (text ? text.slice(0, 12) : "none");
+
+/** The rows of a receipt that the page shows. Fields an older receipt does not have are left out. */
+export function receiptOf(receipt: Receipt | undefined): CellDetail["receipt"] {
+  if (!receipt) return null;
+  const { commits, sonar } = receipt;
+  const rows: [string, string][] = [
+    ["Commits", `head ${sha(commits?.head)}, synced ${sha(commits?.synced)}, repaired ${sha(commits?.repaired)}`],
+    ["Checks", (receipt.checks ?? []).map(({ name, status, exitCode }) => `${name} ${status} (exit ${exitCode ?? "none"})`).join(", ") || "none run"],
+  ];
+  if (receipt.flaky?.length) rows.push(["Flaky", receipt.flaky.join("; ")]);
+  if (sonar) rows.push(["SonarQube", `${sonar.status}${sonar.analysedCommit ? ` on ${sha(sonar.analysedCommit)}` : ""}`]);
+  if (receipt.diagnosis) rows.push(["Nurse", `${receipt.diagnosis.cause}: ${receipt.diagnosis.summary}`]);
+  if (receipt.repair) {
+    const { status, attempts, files, linesAdded, linesRemoved } = receipt.repair;
+    rows.push(["Builder", `${status} after ${plural(attempts, "attempt", "attempts")}, ${plural(files, "file", "files")}, +${linesAdded} -${linesRemoved}`]);
+  }
+  if (receipt.guard?.length) {
+    const broken = receipt.guard.filter(({ passed }) => !passed).map(({ rule }) => rule);
+    rows.push(["Guard's rules", broken.length === 0 ? "every rule passed" : `refused: ${broken.join("; ")}`]);
+  }
+  if (receipt.review) rows.push(["Guard's Reviewer", `${receipt.review.approve ? "approved" : "did not approve"}: ${receipt.review.reason}`]);
+  rows.push(["Lessons used", String(receipt.lessonsUsed ?? 0)], ["Time", `${receipt.startedAt} to ${receipt.finishedAt}`]);
+  return { rows };
 }
 
 function headlineOf(snapshot: Omit<Snapshot, "hive">, cells: Cell[]): Hive["headline"] {

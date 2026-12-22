@@ -16,6 +16,8 @@ export interface CheckResult {
 /** A check's result with the command that gave it, so that whoever repairs it can run it too. */
 export interface RanCheck extends CheckResult {
   command: string;
+  /** Null when a signal ended the command or nothing was run. Absent in records written before it was kept. */
+  exitCode?: number | null;
 }
 
 /** One agent passing a pull request on. */

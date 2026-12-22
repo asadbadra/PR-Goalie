@@ -23,8 +23,8 @@ export async function runChecks(
   { onResult, installTimeoutSec = INSTALL_TIMEOUT_SEC }: RunChecksOptions = {},
 ): Promise<CheckResults> {
   async function run(name: string, command: string, timeoutSec: number): Promise<RanCheck> {
-    const { status, durationSec, outputTail } = await runCommand(command, repoPath, timeoutSec);
-    const result = { name, command, status, durationSec, outputTail };
+    const { status, exitCode, durationSec, outputTail } = await runCommand(command, repoPath, timeoutSec);
+    const result = { name, command, status, exitCode, durationSec, outputTail };
     await onResult?.(result);
     return result;
   }

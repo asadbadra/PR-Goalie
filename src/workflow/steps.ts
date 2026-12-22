@@ -65,6 +65,8 @@ export interface PrRecord {
   sync: SyncRecord;
   /** The install first, then the profile's checks. Empty when the sync already decided the verdict. */
   check: RanCheck[];
+  /** Checks that failed and passed when run again. Absent in records written before reruns. */
+  flaky?: { name: string; failed: number; runs: number }[];
   publish: PublishRecord | null;
   sonar: SonarRecord | null;
   repair: RepairRecord | null;

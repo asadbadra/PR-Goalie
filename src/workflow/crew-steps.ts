@@ -7,6 +7,7 @@ import { type CrewContext, describeChecks, runAllChecks } from "./crew-context.j
 import { decide } from "./decide.js";
 import { checkGuardRules, collectChanges, guardRefusal } from "./guard.js";
 import { learnFrom } from "./learn.js";
+import { buildReceipt, receiptSection, saveReceipt } from "./receipt.js";
 import { repairPr } from "./repair.js";
 import {
   isDecided,
@@ -159,7 +160,10 @@ export function createSteps(context: CrewContext): PrSteps {
           baseline: context.main().baseline,
           prAgeDays: Math.max(0, Math.floor((Date.now() - created) / DAY_MS)) || 0,
         });
-        const comment = redact(evidenceComment(record, decision, context.notice));
+        const finishedAt = new Date().toISOString();
+        const receipt = buildReceipt(record, decision, finishedAt);
+        await saveReceipt(context.runDir, receipt, redact);
+        const comment = redact(evidenceComment(record, decision, context.notice, receiptSection(receipt)));
         await github.upsertComment(repo, pr.pr, "verdict", comment);
         await github.setVerdictLabel(repo, pr.pr, decision.verdict);
         await learnFrom(record, context);
@@ -169,7 +173,7 @@ export function createSteps(context: CrewContext): PrSteps {
           reason: redact(decision.reason),
           checks: decision.checks,
           startedAt,
-          finishedAt: new Date().toISOString(),
+          finishedAt,
           ...(repair && {
             handoffs: repair.handoffs.map((handoff) => ({
               ...handoff,
