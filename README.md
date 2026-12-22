@@ -44,8 +44,9 @@ Settings come from environment variables:
 | `MAX_TIRION_RUNS_PER_HOUR` | Default 4. |
 | `MAX_TIRION_RUNS_PER_NIGHT` | Default 20. |
 | `MAX_MODEL_CALLS` | Per night. Default 1500. |
+| `CHECK_RERUNS` | How often a failing check runs again before it is diagnosed. Default 2; 0 for never. |
 
-## Watch the night live
+## Watch the hive
 
 Start the night in one terminal. In another, from the same folder, run:
 
@@ -55,13 +56,30 @@ npm run dashboard -- [--run runs/<night>] [--port 4317] [--hours 6]
 
 Then open the address it prints, `http://127.0.0.1:4317`. It reads the night's files and nothing else: it changes nothing, and runs no `gh`, `git`, Tirion or model. It listens on your own machine only, and works offline. Without `--run` it shows the newest night under `runs/`. `--hours` is the night's length, for the countdown; use the same value as the night.
 
-- **Top bar:** the repository, the status (running, paused, finished, stopped, or stale when no heartbeat came for over 3 minutes), the time left and the last heartbeat. A banner appears when the night is paused, stale, stopped or finished, or was resumed.
-- **Setup:** `gh`, `tirion`, the model settings and `SONAR_PROJECT_KEY`, checked in the dashboard's own environment. It opens by itself when something is missing.
-- **The crew:** the Diagnoser, Fixer (Tirion), Reviewer and Reporter, with what each is doing and its last action. A dot travels between two cards when work is handed over.
-- **In hand:** the pull request being worked on, and its eight steps: done, current, failed or skipped.
-- **The queue:** the pull requests by verdict. **Pull requests** lists each one and can be filtered.
-- **Needs your help:** what is blocked (repairs paused, repair budget used, failed Tirion runs, vetoes) and the pull requests that need a person, with links.
-- **What the crew learned, Budgets and Live log:** the stored lessons, the Tirion and model budgets, and the end of the log.
+The page shows the crew as a hive. The names are only for display: the code, the log and the agent ids keep the plain names. The Queen is fixed rules, not a model; the Nurse, the Guard's Reviewer and the Dancer are the model agents, and the Builder is Tirion.
+
+| Bee | Role | What it is |
+|---|---|---|
+| Queen | runs the night | the night run itself: plain code, no model |
+| Scout | fetch and check | the sync, check, publish and SonarQube steps |
+| Nurse | Diagnoser | the Diagnoser agent |
+| Builder | Fixer (Tirion) | the repair loop that calls Tirion |
+| Guard | Reviewer | the hard rules below, then the Reviewer agent |
+| Dancer | Reporter | the Reporter agent |
+
+- **Headline:** one sentence on how far the night is, with what needs you highlighted, beside the status, the time left and the last sign of life. A banner at the top says when repairs are paused or the night has gone quiet.
+- **The comb:** one cell per pull request, in queue order, each with a mark: ✓ ready (honey), + repaired (mended by the colony), ! needs you (set aside for you), ● in hand. Click a cell to see its seven steps, its last handoff and its receipt.
+- **The colony:** the Queen's bar and the rooms of the Scout, Nurse, Builder and Guard, with what each is doing. A dot travels between rooms on each handoff. The Dancer says when the report is due, and links it once it is written.
+- **Set aside for you:** the pull requests that need a person, grouped by reason.
+- **Hive memory, Stores and health:** the lessons and where they were used; setup, whether the log is intact, restarts, and the Builder, model and time budgets.
+- **Merge order and Live log:** the merge advice once the night is over, and the end of the log.
+
+## Trust checks
+
+- **Receipts:** every verdict gets `runs/<night>/receipts/pr-<n>.json` and `.md`: the commits, each check with its command, exit code and last lines of output, the SonarQube result and the commit it analysed, the diagnosis, the repair, the Guard's rules and the Reviewer's decision. The verdict comment carries a short version.
+- **Flaky or real:** a failing check runs again up to `CHECK_RERUNS` times before anyone diagnoses it. If it passes once, it counts as passing and is noted as flaky ("failed 1 of 2 runs") in the comment, the receipt, the report and the page.
+- **Merge-order advice:** when the queue is done, the good pull requests that change the same files are tested against each other with `git merge-tree`, which changes nothing. `merge-order.json`, the report and the page say which can merge in any order, which conflict, and an order to try. The crew never merges.
+- **A log that shows changes:** every line of `night-shift.log` ends with `chain=`, a hash over the line and the one before it. `npm run verify-log -- runs/<night>` prints "intact" or the first line that was changed, and fails in that case.
 
 ## The Guard's hard rules
 

@@ -22,6 +22,7 @@ export function repairTask({ failures, sonarIssues, protectedPaths }: RepairTask
     ...(protectedPaths.length > 0
       ? [`- Do not change these protected paths: ${protectedPaths.join(", ")}`]
       : []),
+    "- Do not run npm install or any command that needs the network, and do not run browser tests: the crew runs the checks afterwards.",
     "- Do not commit.",
     "- Do not push.",
   ].join("\n");
