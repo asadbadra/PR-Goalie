@@ -9,6 +9,7 @@ import { git, gitFiles } from "../tools/git.js";
 import type { CheckResult, Handoff } from "../types.js";
 import { type CrewContext, logHandoff, runAllChecks } from "./crew-context.js";
 import { repairLoop, type RepairResult } from "./fix.js";
+import { checkGuardRules, collectChanges, guardRefusal } from "./guard.js";
 import { recallLessons } from "./learn.js";
 import {
   isDecided,
@@ -19,7 +20,7 @@ import {
 } from "./steps.js";
 import { removeLocks, startBranch } from "./sync.js";
 
-type Outcome = Pick<RepairRecord, "stopped" | "loop" | "commit" | "review">;
+type Outcome = Pick<RepairRecord, "stopped" | "loop" | "commit" | "review" | "guard" | "refusedBy">;
 
 interface Job {
   record: PrRecord;
@@ -136,6 +137,21 @@ async function tryRepair(
   if (status !== "repaired") return { outcome: { loop } };
 
   const commit = await git(checkout, ["rev-parse", "HEAD"]);
+  // The Guard's hard rules come first. A repair they refuse is never shown to the Reviewer.
+  const guard = checkGuardRules(await collectChanges(checkout, sync.sha, commit));
+  const refusedBy = guardRefusal(guard);
+  context.log.event({
+    pr,
+    step: "guard",
+    result: refusedBy ? "refused" : "passed",
+    rule: guard.find(({ passed }) => !passed)?.rule,
+    files: guard.find(({ passed }) => !passed)?.detail ?? undefined,
+  });
+  if (refusedBy) {
+    await startBranch(checkout, sync.branch, sync.sha);
+    return { outcome: { loop, guard, refusedBy } };
+  }
+
   const { review, handoff } = await context.crew.review({
     pr,
     diagnosis,
@@ -148,7 +164,7 @@ async function tryRepair(
       objection === undefined ? context.repairObstacle() : "a repair is sent back only once",
   });
   if (handoff) logHandoff(context.log, handoff);
-  return { outcome: { loop, commit, review }, handoff };
+  return { outcome: { loop, commit, review, guard }, handoff };
 }
 
 /** What the other agents pass on to Tirion. All of it is a model's text, so it is only a hint. */

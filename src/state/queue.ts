@@ -9,6 +9,8 @@ export interface PrRef {
   pr: number;
   headSha: string;
   mainSha: string;
+  /** The PR's title as GitHub gave it, for the dashboard. Older queues have none. */
+  title?: string;
 }
 
 export interface QueueEntry extends PrRef {
@@ -76,11 +78,12 @@ export class NightQueue {
    * it failed and `retryFailed` is set. One whose code or main has moved starts again as pending.
    */
   async add(refs: readonly PrRef[], { retryFailed = false }: AddOptions = {}): Promise<void> {
-    for (const { pr, headSha, mainSha } of refs) {
+    for (const { pr, headSha, mainSha, title } of refs) {
       const fresh: QueueEntry = {
         pr,
         headSha,
         mainSha,
+        ...(title === undefined ? {} : { title }),
         status: "pending",
         attempts: 0,
         queuedAt: new Date().toISOString(),
@@ -95,6 +98,9 @@ export class NightQueue {
         known.mainSha !== mainSha
       ) {
         this.items[index] = fresh;
+      } else if (title !== undefined) {
+        // A title can change without a new commit.
+        known.title = title;
       }
     }
     await this.save();

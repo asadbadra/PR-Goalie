@@ -2,6 +2,7 @@ import { agent, type ModelProvider } from "@future-agi/omega-core";
 import type { QueueStatus } from "../state/queue.js";
 import type { Handoff, PrResult } from "../types.js";
 import { ask, buildPrompt, limitText, type MakeApp, sentencesOf, strictObject } from "./ask.js";
+import { hiveName } from "../dashboard/hive.js";
 import type { Lesson } from "./lessons.js";
 
 export interface ReportInput {
@@ -16,6 +17,9 @@ export interface ReportInput {
   budgets: { name: string; used: number; limit: number }[];
   /** Says that the agents ran without a model. */
   modelNotice?: string;
+  /** Which good pull requests conflict with each other, once the queue is done. */
+  mergeOrder?: { summary: string; groups: string[] };
+  mergeOrderList?: number[];
   /** The lessons stored tonight. */
   lessons: Lesson[];
 }
@@ -68,6 +72,8 @@ export async function writeReport(
     listSection("Needs a human", input.results, "needs-human"),
     listSection("Repairs made", input.results, "repaired"),
     handoffSection(input.results),
+    flakySection(input.results),
+    mergeSection(input),
     lessonSection(input),
     nightSection(input),
   ];
@@ -117,10 +123,27 @@ function handoffSection(results: PrResult[]): string {
   return [
     "## Handoffs",
     "",
-    line("Diagnoser to Fixer", ({ from, to }) => from === "diagnoser" && to === "fixer"),
-    line("Reviewer back to Fixer", ({ from, to }) => from === "reviewer" && to === "fixer"),
-    line("To a human", ({ to }) => to === "human"),
+    line(`${hiveName("diagnoser")} to ${hiveName("fixer")}`, ({ from, to }) => from === "diagnoser" && to === "fixer"),
+    line(`${hiveName("reviewer")} back to ${hiveName("fixer")}`, ({ from, to }) => from === "reviewer" && to === "fixer"),
+    line("Set aside for you", ({ to }) => to === "human"),
   ].join("\n");
+}
+
+/** Advice only: the crew never merges. */
+function mergeSection({ mergeOrder, mergeOrderList = [] }: ReportInput): string {
+  if (!mergeOrder) return "";
+  const order = mergeOrderList.length > 0 ? [`- Suggested order: ${mergeOrderList.map((pr) => `#${pr}`).join(", ")}`] : [];
+  return ["## Merge order", "", mergeOrder.summary, "", ...mergeOrder.groups.map((group) => `- ${group}`), ...order].join("\n");
+}
+
+/** Checks that failed and then passed when run again. Shown only when there were some. */
+function flakySection(results: PrResult[]): string {
+  const lines = results.flatMap(({ pr, checks }) =>
+    checks.flatMap(({ name, flaky }) =>
+      flaky ? [`- #${pr}: ${escapeMarkdown(name)} failed ${flaky.failed} of ${flaky.runs} runs`] : [],
+    ),
+  );
+  return lines.length === 0 ? "" : ["## Flaky checks", "", ...lines].join("\n");
 }
 
 function lessonSection({ lessons, results }: ReportInput): string {

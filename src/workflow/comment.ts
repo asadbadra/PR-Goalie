@@ -1,6 +1,7 @@
 import { cleanText } from "../tools/clean-text.js";
 import type { RanCheck } from "../types.js";
 import type { Decision } from "./decide.js";
+import { flakyNotes } from "./receipt.js";
 import { fenceFor } from "./repair-task.js";
 import type { PrRecord, RepairRecord } from "./steps.js";
 
@@ -12,10 +13,16 @@ const GATE_TEXT = {
   failed: "quality gate failed",
   none: "no quality gate",
   timeout: "not analysed",
+  skipped: "gate skipped, no SONAR_PROJECT_KEY",
 } as const;
 
 /** The evidence for a verdict, as the crew's comment on the pull request. */
-export function evidenceComment(record: PrRecord, decision: Decision, notice?: string): string {
+export function evidenceComment(
+  record: PrRecord,
+  decision: Decision,
+  notice?: string,
+  receipt?: string,
+): string {
   const { checks, facts, gate, reason, verdict } = decision;
   const { diagnosis, loop, review } = record.repair ?? {};
   const repairPr = record.republish?.repairPr ?? record.publish?.repairPr;
@@ -25,6 +32,7 @@ export function evidenceComment(record: PrRecord, decision: Decision, notice?: s
     inline(reason),
     facts.map((fact) => `- ${inline(fact)}`).join("\n"),
     checkTable(checks),
+    ...flakyNotes(record.check).map((note) => `Flaky, counted as passing: ${inline(note)}.`),
     checks.length > 0 ? `SonarQube: ${GATE_TEXT[gate.status]}.` : "",
     diagnosis ? `Diagnosis (${diagnosis.cause}): ${inline(diagnosis.summary)}` : "",
     loop ? `Repair: ${inline(loop.reason)}. ${inline(review?.explanation ?? "")}`.trim() : "",
@@ -34,6 +42,7 @@ export function evidenceComment(record: PrRecord, decision: Decision, notice?: s
     record.repair ? crewSection(record.repair) : "",
     repairPr === undefined ? "" : `The crew's working copy is pull request no. ${repairPr}.`,
     ...failureOutputs(checks),
+    receipt ?? "",
   ];
   // Over everything, so that no part can be forgotten.
   return cleanText(sections.filter((section) => section !== "").join("\n\n"));

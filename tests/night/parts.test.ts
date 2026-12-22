@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { main } from "../../src/index.js";
-import { parseSettings } from "../../src/night/settings.js";
+import { defaultWorkdir, parseSettings } from "../../src/night/settings.js";
 import { stopOnSignals } from "../../src/night/signals.js";
 import { NightState } from "../../src/night/state.js";
 import { isAccountProblem } from "../../src/night/tirion-gate.js";
@@ -113,11 +113,27 @@ describe("parseSettings", () => {
       tirion: "real",
       projectKey: "key",
       limits: { tirionRunsPerHour: 4, tirionRunsPerNight: 20, modelCalls: 1500 },
+      checkReruns: 2,
     });
+  });
+
+  it("takes the repository from PR_GOALIE_REPO, and has a work folder outside this one", () => {
+    expect(parseSettings([], { ...env, PR_GOALIE_REPO: " crew/other " })).toMatchObject({
+      repo: "crew/other",
+      workdir: defaultWorkdir("crew/other"),
+    });
+    expect(parseSettings(["--repo", REPO], { ...env, PR_GOALIE_REPO: "crew/other" })).toMatchObject({ repo: REPO });
+    expect(defaultWorkdir("crew/target", "/home/me")).toBe(join("/home/me", "pr-goalie-work", "crew-target"));
+  });
+
+  it("has no SonarQube project when SONAR_PROJECT_KEY is unset or blank", () => {
+    expect(parseSettings(args, {})).toMatchObject({ projectKey: null });
+    expect(parseSettings(args, { SONAR_PROJECT_KEY: "  " })).toMatchObject({ projectKey: null });
   });
 
   it("reads every option and budget", () => {
     const options = ["--hours", "1.5", "--max-prs", "3", "--tirion", "off"];
+    expect(parseSettings(args, { ...env, CHECK_RERUNS: "0" })).toMatchObject({ checkReruns: 0 });
     expect(parseSettings([...args, ...options], { ...env, MAX_MODEL_CALLS: "9" })).toMatchObject({
       hours: 1.5,
       maxPrs: 3,
@@ -127,13 +143,15 @@ describe("parseSettings", () => {
   });
 
   it.each([
-    [[], env, "are required"],
+    [[], env, "--repo is required"],
+    [[], { ...env, PR_GOALIE_REPO: "target" }, "not an owner/name"],
     [["--repo", "target", "--workdir", "w"], env, "not an owner/name"],
     [[...args, "--tirion", "maybe"], env, "real, fake or off"],
     [[...args, "--hours", "0"], env, "--hours"],
     [[...args, "--max-prs", "-1"], env, "--max-prs"],
-    [args, {}, "SONAR_PROJECT_KEY"],
     [args, { ...env, MAX_TIRION_RUNS_PER_HOUR: "many" }, "MAX_TIRION_RUNS_PER_HOUR"],
+    [args, { ...env, CHECK_RERUNS: "-1" }, "CHECK_RERUNS"],
+    [args, { ...env, CHECK_RERUNS: "10" }, "CHECK_RERUNS"],
   ])("rejects %j with %j", (given, settings, message) => {
     expect(() => parseSettings(given, settings)).toThrow(message);
   });
@@ -144,7 +162,7 @@ describe("parseSettings", () => {
     expect(await main(["--help"])).toBe(0);
     expect(log.mock.calls[0]?.[0]).toContain("--tirion real|fake|off");
     expect(await main([])).toBe(1);
-    expect(error.mock.calls[0]?.[0]).toContain("--repo and --workdir are required");
+    expect(error.mock.calls[0]?.[0]).toContain("--repo is required");
     vi.restoreAllMocks();
   });
 });

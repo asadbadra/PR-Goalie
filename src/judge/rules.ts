@@ -13,7 +13,8 @@ export interface RepairEvidence {
 }
 
 export interface GateEvidence {
-  status: "passed" | "failed" | "none" | "timeout";
+  /** `skipped`: no SonarQube project was set, so the gate was never asked. */
+  status: "passed" | "failed" | "none" | "timeout" | "skipped";
   failedConditions: { metric: string; actual: string; threshold: string }[];
 }
 
@@ -46,6 +47,8 @@ type Decision = Pick<Judgement, "verdict" | "reason">;
 type Rule = (evidence: Evidence) => Decision | undefined;
 
 const DEFAULT_MAX_REPAIR_LINES = 200;
+
+export const GATE_SKIPPED = "the SonarQube gate was skipped: SONAR_PROJECT_KEY is not set";
 
 // The first rule that gives a decision wins.
 const RULES: Rule[] = [
@@ -97,9 +100,12 @@ export function judge(evidence: Evidence): Judgement {
   const decision = firstDecision(evidence);
   const { shared } = splitFailures(evidence);
   const alsoOnMain = shared.length > 0 ? [`also failing on main: ${shared.join(", ")}`] : [];
+  // A good verdict says that the gate had no part in it.
+  const isGood = decision.verdict === "ready" || decision.verdict === "repaired";
+  const skipped = isGood && evidence.gate.status === "skipped" ? [GATE_SKIPPED] : [];
   return {
     verdict: decision.verdict,
-    reason: [decision.reason, ...alsoOnMain].join("; "),
+    reason: [decision.reason, ...skipped, ...alsoOnMain].join("; "),
     facts: [...collectFacts(evidence), ...alsoOnMain],
   };
 }
@@ -181,6 +187,7 @@ function collectFacts(evidence: Evidence): string[] {
   if (own.length > 0) facts.push(`failing: ${own.join(", ")}`);
   if (gate.status === "failed") facts.push(`SonarQube gate failed: ${describeConditions(gate)}`);
   if (gate.status === "timeout") facts.push("no SonarQube result in time");
+  if (gate.status === "skipped") facts.push("SonarQube gate skipped: no project set");
   return facts;
 }
 

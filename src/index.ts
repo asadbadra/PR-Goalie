@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { onPath } from "./dashboard/setup.js";
 import { pathToFileURL } from "node:url";
 import { openNight } from "./night/night.js";
 import { parseSettings, USAGE } from "./night/settings.js";
@@ -12,6 +13,9 @@ export function banner(): string {
   ) as { name: string; version: string };
   return `${manifest.name} ${manifest.version}`;
 }
+
+/** Looked for on PATH, never run. Without it the night makes no repairs. */
+export const tirionOnPath = (): boolean => onPath({ env: process.env, fileExists: existsSync }, "tirion");
 
 /** Runs one night, and returns the exit code. */
 export async function main(args: string[]): Promise<number> {
@@ -27,7 +31,7 @@ export async function main(args: string[]): Promise<number> {
     return 0;
   }
   try {
-    const night = await openNight(settings);
+    const night = await openNight(settings, { tirionAvailable: tirionOnPath() });
     stopOnSignals(night.stop);
     console.log(`${banner()}: working on ${settings.repo}, log and report in ${night.runDir}`);
     await night.run();

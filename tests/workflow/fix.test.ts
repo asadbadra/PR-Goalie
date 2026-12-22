@@ -316,6 +316,9 @@ describe("repairTask", () => {
     expect(task).toContain("- typescript:S1 at src/a.ts:12: Remove this duplicate");
     expect(task).toContain("- typescript:S1 at src/a.ts: Remove this duplicate");
     expect(task).toContain("Do not delete or skip tests.");
+    expect(task).toContain(
+      "- Do not run npm install or any command that needs the network, and do not run browser tests: the crew runs the checks afterwards.",
+    );
     expect(task).toContain("protected paths: .github/, nightshift.yml");
     expect(task.endsWith("- Do not commit.\n- Do not push.")).toBe(true);
   });

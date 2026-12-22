@@ -109,7 +109,7 @@ describe("runTirion", () => {
     });
 
     expect(summary).toContain("--access workspace");
-    expect(summary).toContain("--prompt-permission-mode fail-on-ask");
+    expect(summary).toContain("--prompt-permission-mode allow-and-record");
     expect(summary).toContain("--timeout 30");
     expect(summary).toContain("--max-model-requests 5");
   });

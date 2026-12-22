@@ -182,6 +182,18 @@ describe("add", () => {
     expect(await queue.next()).toMatchObject({ status: "in_progress", attempts: 1 });
   });
 
+  it("saves the title, and takes a new one without disturbing the PR", async () => {
+    const queue = await queueOf({ ...ref(1), title: "First" }, ref(2));
+    await queue.markStarted(1);
+
+    await queue.add([{ ...ref(1), title: "Renamed" }, ref(2)]);
+
+    expect(queue.entries[0]).toMatchObject({ title: "Renamed", status: "in_progress", attempts: 1 });
+    expect(queue.entries[1]).not.toHaveProperty("title");
+    const again = await NightQueue.load(file);
+    expect(again.entries.map(({ title }) => title)).toEqual(["Renamed", undefined]);
+  });
+
   it("leaves a failed PR alone while its commits are unchanged", async () => {
     const queue = await queueOf(ref(1));
     await queue.markFailed(1, "no luck");

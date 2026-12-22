@@ -5,6 +5,7 @@ import type { PrRef } from "../state/queue.js";
 import type { SonarIssue } from "../tools/sonar.js";
 import type { Handoff, PrResult, RanCheck } from "../types.js";
 import type { RepairResult } from "./fix.js";
+import type { GuardResult } from "./guard.js";
 import type { SyncResult } from "./sync.js";
 
 // Everything here is saved in the checkpoint, so it must be plain JSON.
@@ -17,6 +18,9 @@ export interface SyncRecord {
   emptyAgainstMain: boolean;
   /** Why Tirion was not allowed to resolve the conflicts. */
   stopped?: string;
+  /** The Guard's rules on a resolution of conflicts, against the pull request's own head. */
+  guard?: GuardResult[];
+  refusedBy?: string;
 }
 
 export interface PublishRecord {
@@ -48,6 +52,10 @@ export interface RepairRecord {
   /** The repair's commit, when the repair worked. */
   commit?: string;
   review?: Review;
+  /** The Guard's hard rules, checked on a repair whose checks passed. */
+  guard?: GuardResult[];
+  /** Set when a rule refused the repair. The Reviewer was then not asked. */
+  refusedBy?: string;
 }
 
 /** Everything known about a PR so far. A step that had nothing to do leaves null. */

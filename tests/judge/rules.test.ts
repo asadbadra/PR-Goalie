@@ -220,6 +220,23 @@ describe("failures on main", () => {
   });
 });
 
+describe("a skipped gate", () => {
+  const skipped: Evidence["gate"] = { status: "skipped", failedConditions: [] };
+
+  it("blocks nothing, but a good verdict says the gate had no part in it", () => {
+    const ready = judge(evidence({ gate: skipped }));
+    expect(ready.verdict).toBe("ready");
+    expect(ready.reason).toBe("nothing blocks it, and the crew changed no code; the SonarQube gate was skipped: SONAR_PROJECT_KEY is not set");
+    expect(ready.facts).toContain("SonarQube gate skipped: no project set");
+    expect(judge(evidence({ gate: skipped, repair: repair() })).reason).toContain("gate was skipped");
+  });
+
+  it("leaves the reason of a pull request that needs a person as it was", () => {
+    const human = judge(evidence({ gate: skipped, checks: results({ lint: "fail", test: "pass" }) }));
+    expect(human).toMatchObject({ verdict: "needs-human", reason: "failing on the pull request but not on main: lint" });
+  });
+});
+
 describe("facts", () => {
   it("describes a repair", () => {
     expect(judge(evidence({ sync: "resolved", repair: repair() })).facts).toEqual([

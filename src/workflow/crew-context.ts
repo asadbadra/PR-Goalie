@@ -29,8 +29,8 @@ export interface CrewContext {
   checkout: string;
   /** The night's folder. */
   runDir: string;
-  /** The SonarQube project. */
-  projectKey: string;
+  /** The SonarQube project, or null when none is set: then the gate steps are skipped. */
+  projectKey: string | null;
   author: { name: string; email: string };
   main: () => MainState;
   pullRequest: (pr: number) => OpenPr;
@@ -47,6 +47,11 @@ export interface CrewContext {
   push: Push;
   log: StepLog;
   redact: Redact;
+  /** How many more times a failing check runs before it is diagnosed. Default 0. */
+  checkReruns?: number;
+  /** When the night ends, in milliseconds. */
+  deadline?: () => number;
+  now?: () => number;
   /** Put above every comment, for a night that must not look like a real one. */
   notice?: string;
 }

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PR Goalie: the hive</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L20.5 7V17L12 22L3.5 17V7L12 2Z" fill="#101917"/>
+          <path d="M8.5 11H15.5M8.5 14H15.5" stroke="#F0BD51" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="12" cy="8" r="1.4" fill="#F0BD51"/>
+        </svg>
+      </div>
+      <span class="brand-name">PR Goalie</span>
+      <span class="brand-sep"></span>
+      <span class="brand-repo" id="brandRepo"></span>
+    </div>
+    <div class="controls">
+      <span class="live-pill idle" id="statusPill" role="status"><i class="live-dot"></i><span id="statusWord">Loading…</span></span>
+      <button class="motion-toggle" id="btnMotion" type="button" aria-pressed="false" title="Turn the bee and flight animations on or off">
+        <span class="switch"></span><span>Motion</span>
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow" id="heroEyebrow">PR Goalie</div>
+      <h1 id="heroTitle">Waking the hive…</h1>
+      <p class="hero-sub" id="heroSub"></p>
+    </div>
+    <div class="night-box" id="nightBox" hidden>
+      <div class="night-top">
+        <span>Run window</span>
+        <strong class="num" id="nightLeft"></strong>
+      </div>
+      <div class="night-track">
+        <div class="night-fill" id="nightFill"></div>
+        <div class="night-pin" id="nightPin"></div>
+      </div>
+      <div class="night-ends">
+        <span id="nightStart"></span>
+        <span class="now" id="nightNow"></span>
+        <span id="nightEnd"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpi-grid" id="kpiGrid" aria-label="Totals"></section>
+  <div class="outcome-bar" id="outcomeBar" role="img" aria-label="Outcomes"></div>
+
+  <section class="main-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Agent workflow</h2>
+          <p>Click any bee to see its role and last action</p>
+        </div>
+        <span class="tag active" id="stageBadge" hidden></span>
+      </div>
+
+      <div class="queen-strip">
+        <div class="queen-left">
+          <img src="/bees/queen.png" width="48" height="48" alt="">
+          <div style="min-width:0;">
+            <div class="queen-meta"><strong id="queenName">Queen</strong><span id="queenRole"></span></div>
+            <div class="queen-line" id="queenLine"></div>
+          </div>
+        </div>
+        <span class="tag ready" id="queenState"></span>
+      </div>
+
+      <div class="stage-box">
+        <svg class="stage-svg" id="stageSvg" viewBox="0 0 680 215" role="group" aria-label="The five bees of the crew, in order"></svg>
+      </div>
+
+      <div class="handoff-bar" id="handoffBar" aria-live="polite"></div>
+    </div>
+
+    <div class="panel inspector">
+      <div class="panel-head" style="margin-bottom:0;">
+        <div>
+          <h2>PR Inspector</h2>
+          <p>Select a honeycomb cell or a chip</p>
+        </div>
+        <span class="tag queued" id="inspBadge" hidden></span>
+      </div>
+      <div class="insp-card" id="inspCard" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="bottom-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Pull request hive</h2>
+          <p id="combSub"></p>
+        </div>
+        <select class="filter-select" id="prFilter" aria-label="Filter pull requests"></select>
+      </div>
+      <div class="comb-well" id="combWell"></div>
+      <div class="legend" id="combLegend"></div>
+    </div>
+
+    <div class="panel">
+      <div class="subtabs" role="tablist" aria-label="Run details">
+        <button class="subtab" type="button" role="tab" id="tab-needs" data-subtab="needs" aria-controls="panel-needs" aria-selected="true">Needs you</button>
+        <button class="subtab" type="button" role="tab" id="tab-activity" data-subtab="activity" aria-controls="panel-activity" aria-selected="false" tabindex="-1">Activity</button>
+        <button class="subtab" type="button" role="tab" id="tab-health" data-subtab="health" aria-controls="panel-health" aria-selected="false" tabindex="-1">Health &amp; Rules</button>
+      </div>
+      <div role="tabpanel" id="panel-needs" aria-labelledby="tab-needs"></div>
+      <div role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" hidden></div>
+      <div role="tabpanel" id="panel-health" aria-labelledby="tab-health" hidden></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span id="footLeft"></span>
+    <span id="footRight"></span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="/app.js"></script>
+</body>
+</html>

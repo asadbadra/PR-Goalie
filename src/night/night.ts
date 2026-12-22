@@ -20,7 +20,10 @@ import { interruptedStep } from "../workflow/pr-workflow.js";
 import { loadResults, saveResult } from "../workflow/results.js";
 import type { StepName } from "../workflow/steps.js";
 import { workQueue } from "../workflow/work-queue.js";
+import { readIfExists } from "../scout/files.js";
+import type { Receipt } from "../workflow/receipt.js";
 import { checkMain, type MainBranchOptions, scoutMain } from "./main-branch.js";
+import { changedSince, checkMergeOrder, describeMergeOrder, type MergeAdvice } from "./merge-order.js";
 import type { Env, Settings, TirionMode } from "./settings.js";
 import { NightState } from "./state.js";
 import { createTirionGate } from "./tirion-gate.js";
@@ -38,6 +41,8 @@ export interface NightDeps {
   sleep?: (ms: number) => Promise<unknown>;
   stateDir?: string;
   runsDir?: string;
+  /** Whether the tirion program is on PATH. Default true; the command line looks. */
+  tirionAvailable?: boolean;
 }
 
 export interface Night {
@@ -61,6 +66,10 @@ const NOTICES: Record<TirionMode, string | undefined> = {
 };
 
 const NO_MODEL = "The agents ran without a model: plain rules took their place.";
+export const NO_TIRION_NOTICE =
+  "FALLBACK: tirion is not on PATH, so no repair was tried; pull requests that need one are set aside for you.";
+export const NO_SONAR_NOTICE =
+  "FALLBACK: SONAR_PROJECT_KEY is not set, so the SonarQube gate steps were skipped; no pull request is called ready on gate grounds.";
 
 /** Prepares a night, or takes up the one that was interrupted. Bad settings make it throw here. */
 export async function openNight(settings: Settings, deps: NightDeps = {}): Promise<Night> {
@@ -91,7 +100,12 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
   // Read by Omega whenever it starts a run.
   env.OMEGA_TRACE_FILE ??= traceFilePath(state.folder, runsDir);
 
-  const notice = NOTICES[settings.tirion];
+  const noTirion = settings.tirion === "real" && deps.tirionAvailable === false;
+  const fallbacks = [noTirion && NO_TIRION_NOTICE, settings.projectKey === null && NO_SONAR_NOTICE].filter(
+    (text): text is string => typeof text === "string",
+  );
+  // In the report's first line and in every comment. Unset on a night with everything set up.
+  const notice = [NOTICES[settings.tirion], ...fallbacks].filter(Boolean).join(" ") || undefined;
   const stopping = new AbortController();
   const github = createGitHub(guardGh(repo, deps.gh ?? runGh));
   const repoUrl = urlOf(repo);
@@ -111,6 +125,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     limits,
     log,
     now,
+    available: !noTirion,
     run:
       deps.runTirion ??
       ((task, checkout) =>
@@ -154,6 +169,9 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
       return found;
     },
     tirionFor: tirion.tirionFor,
+    checkReruns: settings.checkReruns,
+    deadline: () => state.deadline,
+    now,
     repairObstacle: tirion.findObstacle,
     hasModel: model !== undefined,
     lessons,
@@ -181,7 +199,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     open = new Map(prs.map((pr) => [pr.number, pr]));
 
     const waitingBefore = queue.counts().pending;
-    const refs = prs.map(({ number, headSha }) => ({ pr: number, headSha, mainSha: sha }));
+    const refs = prs.map(({ number, headSha, title }) => ({ pr: number, headSha, mainSha: sha, title }));
     await queue.add(refs, { retryFailed: isStart && !state.resumed });
     for (const { pr, status } of queue.entries) {
       if (open.has(pr) || (status !== "pending" && status !== "in_progress")) continue;
@@ -211,7 +229,10 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     } else {
       log.started({ queued: pending + in_progress });
     }
-    log.note(notice ?? "Tirion is real: repairs are made");
+    const modeNotice = NOTICES[settings.tirion];
+    if (modeNotice !== undefined) log.note(modeNotice);
+    else if (!noTirion) log.note("Tirion is real: repairs are made");
+    for (const fallback of fallbacks) log.note(fallback);
     if (model === undefined) log.note(NO_MODEL);
   }
 
@@ -247,6 +268,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
         results,
         modelNotice: modelNotice(results),
         lessons: await lessons.storedTonight().catch(() => []),
+        ...(mergeOrder && { mergeOrder: describeMergeOrder(mergeOrder), mergeOrderList: mergeOrder.order }),
         counts: queue.counts(),
         startedAt: state.startedAt,
         finishedAt: new Date(now()).toISOString(),
@@ -265,6 +287,30 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     }
   }
 
+  let mergeOrder: MergeAdvice | undefined;
+
+  /** Which of the night's good pull requests conflict with each other. Advice only, and never fatal. */
+  async function adviseMerges(): Promise<MergeAdvice | undefined> {
+    if (main === undefined) return undefined;
+    try {
+      const checkout = join(workdir, "pr");
+      const base = `refs/remotes/origin/${main.branch}`;
+      const good = (await loadResults(resultsFile)).filter(({ verdict }) => verdict === "ready" || verdict === "repaired");
+      const candidates = [];
+      for (const { pr } of good) {
+        const receipt = JSON.parse((await readIfExists(join(runDir, "receipts", `pr-${pr}.json`))) ?? "null") as Receipt | null;
+        const commit = receipt?.commits.repaired ?? receipt?.commits.synced;
+        if (commit) candidates.push({ pr, commit, files: await changedSince(checkout, base, commit) });
+      }
+      const advice = await checkMergeOrder({ candidates, checkout, runDir, now });
+      log.note(`merge order: ${describeMergeOrder(advice).summary}`);
+      return advice;
+    } catch (error) {
+      log.note(`merge order: could not be worked out: ${messageOf(error)}`);
+      return undefined;
+    }
+  }
+
   async function work(): Promise<void> {
     await refresh({ isStart: true });
     while (!stopping.signal.aborted) {
@@ -274,7 +320,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
           steps,
           stateDir,
           runDir,
-          timeoutsMs: stepTimeouts(main.profile),
+          timeoutsMs: stepTimeouts(main.profile, settings.checkReruns),
           stop: stopping.signal,
           mayStart: () => now() < state.deadline,
           onSettled,
@@ -291,6 +337,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
       }
     }
     if (stopping.signal.aborted) return;
+    mergeOrder = await adviseMerges();
     await report();
     await state.finish(now());
     log.finished(queue.counts());
@@ -319,7 +366,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
  * Longer than a step's own limits add up to, so they only end a step that hangs. They depend on nothing
  * but the profile, because a PR can only be resumed with the limits it was started with.
  */
-function stepTimeouts({ checks }: RepoProfile): Partial<Record<StepName, number>> {
+function stepTimeouts({ checks }: RepoProfile, reruns: number): Partial<Record<StepName, number>> {
   const checksMin =
     (INSTALL_TIMEOUT_SEC + checks.reduce((sum, { timeoutSec }) => sum + timeoutSec, 0)) / 60;
   // 15 minutes and the time to shut down, twice because of a lost connection.
@@ -329,7 +376,8 @@ function stepTimeouts({ checks }: RepoProfile): Partial<Record<StepName, number>
   const ms = (minutes: number) => Math.min(Math.ceil(minutes * MINUTE_MS), 2 ** 31 - 1);
   return {
     sync: ms(tirionMin + spareMin),
-    check: ms(checksMin + spareMin),
+    // A failing check can run again, as often as the reruns allow.
+    check: ms(checksMin * (1 + reruns) + spareMin),
     // Two repairs of three attempts each, the checks the Diagnoser runs again, and the agents' thinking.
     repair: ms(6 * (tirionMin + checksMin) + checksMin + 2 * spareMin),
   };

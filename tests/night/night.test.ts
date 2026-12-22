@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { functionModel, type ScriptedReply, withCallBudget } from "@future-agi/omega-core/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type NightDeps, openNight } from "../../src/night/night.js";
+import { NO_SONAR_NOTICE, NO_TIRION_NOTICE, type NightDeps, openNight } from "../../src/night/night.js";
 import type { Settings } from "../../src/night/settings.js";
 import type { SonarClient } from "../../src/tools/sonar.js";
 import type { TirionResult } from "../../src/tools/tirion.js";
@@ -102,6 +102,7 @@ function setup(mainFiles: Record<string, string> = { "docs.md": "docs\n" }) {
     tirion: "real",
     projectKey: "crew_target",
     limits: { tirionRunsPerHour: 4, tirionRunsPerNight: 20, modelCalls: 400 },
+    checkReruns: 2,
   };
 
   const open = (changes: Partial<Settings> = {}, replaced: NightDeps = {}) =>
@@ -110,7 +111,9 @@ function setup(mainFiles: Record<string, string> = { "docs.md": "docs\n" }) {
     (await open(changes, replaced)).run();
   const runFile = (name: string, folder = "2026-12-21") =>
     readFileSync(join(deps.runsDir, folder, name), "utf8");
-  const logLines = (pattern: RegExp) => runFile("night-shift.log").split("\n").filter((line) => pattern.test(line));
+  // Without the chain field, which has tests of its own.
+  const logLines = (pattern: RegExp) =>
+    runFile("night-shift.log").split("\n").map((line) => line.replace(/ chain=[0-9a-f]{12}$/, "")).filter((line) => pattern.test(line));
   const results = () => JSON.parse(runFile("results.json")) as PrResult[];
   const verdicts = () => Object.fromEntries(results().map(({ pr, verdict }) => [pr, verdict]));
   const reasonOf = (pr: number) => results().find((result) => result.pr === pr)?.reason;
@@ -395,6 +398,50 @@ describe("repairs", () => {
     expect(night.runFile("report.md", "2026-12-21-2")).toContain("| repaired | 1 | #1 |");
   });
 
+  it("skip the gate without SONAR_PROJECT_KEY, say so everywhere, and never call a pull request ready on it", async () => {
+    const night = setup();
+    const asked = vi.fn(async () => ({ status: "analysed" as const, analysisDate: "today" }));
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    night.target.openPr({ "src/two.txt": "BAD\n" });
+    await night.run({ projectKey: null }, { sonar: { ...night.sonar, waitForAnalysis: asked } });
+    expect(asked).not.toHaveBeenCalled();
+    expect(night.verdicts()).toEqual({ 1: "ready", 2: "repaired" });
+    for (const pr of [1, 2]) {
+      expect(night.reasonOf(pr)).toContain("the SonarQube gate was skipped: SONAR_PROJECT_KEY is not set");
+      expect(night.reasonOf(pr)).not.toMatch(/gate passed/);
+    }
+    expect(night.logLines(/pr=1 step=sonar /)[0]).toContain("result=skipped");
+    expect(night.logLines(/pr=2 step=resonar /)[0]).toContain("result=skipped");
+    expect(night.logLines(/note="FALLBACK: SONAR_PROJECT_KEY/)).toHaveLength(1);
+    expect(night.runFile("report.md").split("\n")[0]).toContain(NO_SONAR_NOTICE);
+    expect(night.target.pr(1).comments[0]?.body).toContain("gate skipped, no SONAR_PROJECT_KEY");
+    expect(JSON.parse(night.runFile("receipts/pr-1.json"))).toMatchObject({ sonar: { status: "skipped" } });
+  });
+
+  it("try no repair without tirion on PATH, and set aside the pull requests that need one", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    night.target.openPr({ "src/two.txt": "BAD\n" });
+    await night.run({}, { tirionAvailable: false });
+    expect(night.tirionTasks).toEqual([]);
+    expect(night.verdicts()).toEqual({ 1: "ready", 2: "needs-human" });
+    expect(night.reasonOf(2)).toContain("tirion is not on PATH, so no repair was tried");
+    expect(night.logLines(/pr=2 step=tirion result=not-started/)[0]).toContain("tirion is not on PATH");
+    expect(night.logLines(/note="FALLBACK: tirion is not on PATH/)).toHaveLength(1);
+    expect(night.logLines(/Tirion is real/)).toEqual([]);
+    expect(night.runFile("report.md").split("\n")[0]).toContain(NO_TIRION_NOTICE);
+    expect(night.target.pr(2).comments[0]?.body).toContain(NO_TIRION_NOTICE);
+  });
+
+  it("has no fallback notice when everything is set", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    await night.run({}, { tirionAvailable: true });
+    expect(night.logLines(/FALLBACK/)).toEqual([]);
+    expect(night.runFile("report.md")).not.toContain("FALLBACK");
+    expect(night.reasonOf(1)).toBe("nothing blocks it, and the crew changed no code");
+  });
+
   it("do not resolve a conflict once the budget is used", async () => {
     const night = setup();
     night.target.openPr({ "src/main.txt": "BAD\n" });
@@ -465,9 +512,9 @@ describe("a crew with a model", () => {
     expect(target.pr(1).comments[0]?.body).not.toContain("How the crew");
 
     const report = night.runFile("report.md");
-    expect(report).toContain("- Diagnoser to Fixer: 2 (#2, #3)");
-    expect(report).toContain("- Reviewer back to Fixer: 1 (#2)");
-    expect(report).toContain("- To a human: 1 (#4)");
+    expect(report).toContain("- Nurse · Diagnoser to Builder · Fixer (Tirion): 2 (#2, #3)");
+    expect(report).toContain("- Guard · Reviewer back to Builder · Fixer (Tirion): 1 (#2)");
+    expect(report).toContain("- Set aside for you: 1 (#4)");
     expect(report).toContain("- From #2: lint: Cause: pr-bug.");
     expect(report).toContain("- Earlier lessons used: 1");
     expect(report).not.toContain("without a model");
@@ -531,6 +578,103 @@ describe("a crew with a model", () => {
     expect(night.logLines(/pr=1 step=repair .*without_model=true/)).toHaveLength(1);
     expect(night.runFile("report.md")).toContain("The agents ran without a model for #1:");
     expect(night.logLines(/step=lesson-stored/)).toEqual([]);
+  });
+});
+
+describe("the Guard", () => {
+  it("refuses a repair that switches a check off, keeps it off the branch, and remembers it", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "BAD\n" });
+    await night.run({}, {
+      runTirion: async (_task, checkout) => {
+        writeFileSync(join(checkout, "src/one.txt"), "good // eslint-disable-line\n");
+        return tirionResult("succeeded", "Repaired.");
+      },
+    });
+    expect(night.reasonOf(1)).toBe("the Guard's rule refused the repair: a comment that switches a check off was added");
+    expect(night.logLines(/pr=1 step=guard result=refused rule="a comment that switches a check off was added" files=src\/one.txt/)).toHaveLength(1);
+    expect(night.logLines(/pr=1 step=lesson-stored lesson=.*Not enough: the Guard's rule refused/)).toHaveLength(1);
+    expect(night.logLines(/from=reviewer/)).toEqual([]);
+    expect(night.target.git(night.target.url, "show", "nightshift/pr-1:src/one.txt")).toBe("BAD");
+    expect(night.runFile("report.md")).toContain("| needs-human | 1 | #1 |");
+  });
+
+  it("lets an honest repair through, and gives its verdict a receipt", async () => {
+    const night = setup();
+    night.target.openPr({ "src/one.txt": "BAD\n" });
+    night.target.openPr({ "src/two.txt": "ok\n" });
+    await night.run();
+    expect(night.verdicts()).toEqual({ 1: "repaired", 2: "ready" });
+    expect(night.logLines(/pr=1 step=guard result=passed/)).toHaveLength(1);
+
+    const receipt = JSON.parse(night.runFile("receipts/pr-1.json"));
+    expect(receipt).toMatchObject({
+      pr: 1, verdict: "repaired",
+      commits: { head: night.target.sha("pr/1"), repaired: night.target.sha("nightshift/pr-1") },
+      sonar: { status: "passed", analysedCommit: night.target.sha("nightshift/pr-1") },
+      repair: { status: "repaired" },
+    });
+    expect(receipt.checks.map(({ name, exitCode }: { name: string; exitCode: number }) => `${name}:${exitCode}`)).toEqual([
+      "install:null", "lint:0", "docs:0",
+    ]);
+    expect(receipt.guard.every(({ passed }: { passed: boolean }) => passed)).toBe(true);
+    expect(night.runFile("receipts/pr-2.md")).toContain("# Receipt for pull request 2");
+    expect(night.target.pr(1).comments[0]?.body).toContain("<details><summary>Receipt</summary>");
+  });
+
+  it("refuses a resolution of conflicts that drops a test of the pull request", async () => {
+    const night = setup({ "docs.md": "docs\n", "tests/a.test.js": 'it("a", () => {});\n' });
+    const { target } = night;
+    target.openPr({ "tests/a.test.js": 'it("a", () => {});\nit("b", () => {});\n' });
+    target.commit("main", { "tests/a.test.js": 'it("main", () => {});\n' });
+    await night.run({}, {
+      runTirion: async (_task, checkout) => {
+        writeFileSync(join(checkout, "tests/a.test.js"), 'it("main", () => {});\n');
+        return tirionResult("succeeded", "Kept main's side.");
+      },
+    });
+    expect(night.reasonOf(1)).toBe("the Guard's rule refused the repair: a test file has fewer test cases than before");
+    expect(night.logLines(/pr=1 step=guard result=refused/)).toHaveLength(1);
+    expect(night.logLines(/pr=1 step=sync result=unresolved/)).toHaveLength(1);
+    expect(night.logLines(/pr=1 step=lesson-stored lesson="merge-conflict: Not enough/)).toHaveLength(1);
+  });
+});
+
+describe("merge-order advice", () => {
+  it("tests the good pull requests that share a file, at the end of the night, and reports it", async () => {
+    const night = setup();
+    night.target.openPr({ "src/same.txt": "one\n" });
+    night.target.openPr({ "src/same.txt": "two\n" });
+    night.target.openPr({ "src/three.txt": "three\n" });
+    await night.run();
+    expect(night.verdicts()).toEqual({ 1: "ready", 2: "ready", 3: "ready" });
+    expect(JSON.parse(night.runFile("merge-order.json"))).toMatchObject({
+      prs: [1, 2, 3], pairsChecked: 1, conflicts: [[1, 2]], free: [3], order: [3, 1, 2],
+    });
+    const report = night.runFile("report.md");
+    expect(report).toContain("## Merge order\n\n1 of 3 can be merged in any order.");
+    expect(report).toContain("- These conflict with each other: #1, #2.");
+    expect(report).toContain("- Suggested order: #3, #1, #2");
+    expect(night.logLines(/note="merge order: 1 of 3/)).toHaveLength(1);
+    expect(night.target.branches().filter((name) => !name.startsWith("nightshift/") && !name.startsWith("pr/"))).toEqual(["main"]);
+  });
+});
+
+describe("a flaky check", () => {
+  it("is run again, counted as passing, and noted, without a diagnosis or a repair", async () => {
+    const counter = (await import("node:os")).tmpdir();
+    const id = `goalie-flaky-${process.pid}-${Date.now()}`;
+    const flaky = `f=${counter}/${id}-$(basename "$PWD"); n=$(cat $f 2>/dev/null || echo 0); echo $((n+1)) > $f; [ "$n" -ge 1 ]`;
+    const night = setup({ "docs.md": "docs\n", "nightshift.yml": `checks:\n  - { name: race, command: '${flaky}' }\n` });
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    await night.run();
+    expect(night.verdicts()).toEqual({ 1: "ready" });
+    expect(night.tirionTasks).toEqual([]);
+    expect(night.logLines(/pr=1 step=flaky check=race result="failed 1 of 2 runs"/)).toHaveLength(1);
+    expect(night.logLines(/step=handoff/)).toEqual([]);
+    expect(night.target.pr(1).comments[0]?.body).toContain("Flaky, counted as passing: race: failed 1 of 2 runs.");
+    expect(JSON.parse(night.runFile("receipts/pr-1.json")).flaky).toEqual(["race: failed 1 of 2 runs"]);
+    expect(night.runFile("report.md")).toContain("## Flaky checks\n\n- #1: race failed 1 of 2 runs");
   });
 });
 
