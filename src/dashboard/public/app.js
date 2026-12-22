@@ -31,6 +31,10 @@ const view = {
   tab: "needs",
   motion: initialMotion(),
   reachable: true,
+  /** The report has opened by itself once on this page. */
+  reportOpened: false,
+  /** The report closed to show a receipt, which takes the focus instead of the button. */
+  receiptFocus: false,
 };
 
 function initialMotion() {
@@ -572,8 +576,190 @@ function drawFooter(snapshot) {
   $("footRight").textContent = parts.join(" · ");
 }
 
+// ── the morning report ──
+const REPORT_SEEN = "pr-goalie-report-opened:";
+let reportSignature = "";
+let countFrame = null;
+
+/** Motion is on and the system does not ask for less of it. */
+const mayAnimate = () => view.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function drawReportButton(snapshot) {
+  const { button } = snapshot.hive.report;
+  const knob = $("btnReport");
+  knob.className = `report-btn ${button.tone}`;
+  knob.textContent = button.label;
+  knob.title = button.title;
+  knob.setAttribute("aria-disabled", String(!button.enabled));
+}
+
+/** A chip that links to GitHub, or plain text when there is no link. */
+function linkChip(pr, href, extra = "") {
+  const chip = safeLink(`#${pr}`, href);
+  chip.className = `pr-chip${extra}`;
+  chip.setAttribute("aria-label", `Pull request #${pr} on GitHub`);
+  return chip;
+}
+
+function reportCard(title, count, wide = false) {
+  const card = el("section", `report-card${wide ? " wide" : ""}`);
+  const head = el("h3", "", title);
+  if (count !== null) head.append(el("b", "", count));
+  card.append(head);
+  return card;
+}
+
+function countUp(nodes) {
+  if (countFrame !== null) cancelAnimationFrame(countFrame);
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / 700);
+    const eased = 1 - Math.pow(1 - t, 3);
+    for (const node of nodes) node.textContent = String(Math.round(Number(node.dataset.value) * eased));
+    countFrame = t < 1 ? requestAnimationFrame(step) : null;
+  };
+  countFrame = requestAnimationFrame(step);
+}
+
+function drawReport(snapshot, animate) {
+  const { report } = snapshot.hive;
+  const signature = JSON.stringify(report);
+  if (!animate && signature === reportSignature) return;
+  reportSignature = signature;
+  const dialog = $("reportDialog");
+  dialog.classList.toggle("report-animate", animate);
+  $("reportSoFar").hidden = report.final;
+  const { date, repo, reviewed, ready, needYou } = report.headline;
+  $("reportTitle").textContent = [date ? `The night of ${date}` : "The night", repo].filter(Boolean).join(" · ");
+
+  const numbers = [];
+  const kpis = [
+    ["queued", "Reviewed", reviewed, "–"],
+    ["merge", "Ready to merge", ready, "✓"],
+    ["action", "Need you", needYou, "!"],
+  ].map(([key, label, value, mark], index) => {
+    const card = el("div", `kpi ${key}`);
+    card.style.animationDelay = `${index * 70}ms`;
+    const top = el("div", "kpi-top");
+    const hex = el("span", "kpi-hex", mark);
+    hex.setAttribute("aria-hidden", "true");
+    top.append(el("span", "kpi-label", label), hex);
+    const number = el("div", "kpi-val num", animate ? 0 : value);
+    number.dataset.value = String(value);
+    numbers.push(number);
+    card.append(top, number);
+    return card;
+  });
+  $("reportKpis").replaceChildren(...kpis);
+
+  const ready_ = reportCard("Ready to merge", report.ready.prs.length);
+  if (report.ready.prs.length === 0) ready_.append(el("p", "", "Nothing is ready to merge."));
+  else {
+    const list = el("div", "chip-list");
+    for (const { pr, link, repaired } of report.ready.prs) list.append(linkChip(pr, link, repaired ? " repaired" : ""));
+    ready_.append(list);
+  }
+  if (report.ready.mergeOrder) {
+    ready_.append(el("p", "", `Merge order, advice only: ${report.ready.mergeOrder.summary}`));
+    for (const group of report.ready.mergeOrder.groups) ready_.append(el("p", "", group));
+  } else {
+    ready_.append(el("p", "", report.final ? "No merge-order advice was worked out." : "Merge-order advice comes once the night is over."));
+  }
+
+  const repaired = reportCard("Repaired by the crew", report.repaired.length);
+  if (report.repaired.length === 0) repaired.append(el("p", "", "The crew repaired nothing."));
+  for (const { pr, link, fixed } of report.repaired) {
+    const row = el("div", "rule-card");
+    const body = el("div");
+    const see = el("button", "receipt-link", "See its receipt in the PR Inspector");
+    see.type = "button";
+    see.dataset.receipt = String(pr);
+    see.dataset.key = `receipt-${pr}`;
+    body.append(el("strong", "", fixed), document.createElement("br"), see);
+    row.append(linkChip(pr, link, " repaired"), body);
+    repaired.append(row);
+  }
+
+  const needs = reportCard("Needs you", report.headline.needYou);
+  if (report.needsYou.length === 0) needs.append(el("p", "", "Nothing needs you."));
+  for (const group of report.needsYou) {
+    const row = el("div", "need-row");
+    const text = el("div");
+    const chips = el("div", "chip-list");
+    for (const { pr, link } of group.prs) chips.append(linkChip(pr, link));
+    text.append(el("div", "need-title", group.label), el("div", "need-sub", group.hint), chips);
+    row.append(el("div", "need-num num", group.prs.length), text);
+    needs.append(row);
+  }
+
+  const learned = reportCard("What the crew learned", report.lessons.length);
+  if (report.lessons.length === 0) learned.append(el("p", "", "The crew learned nothing new."));
+  for (const lesson of report.lessons) {
+    const row = el("div", "rule-card");
+    const body = el("div");
+    const used = lesson.usedBy.length ? `Reused on ${lesson.usedBy.map((pr) => `#${pr}`).join(", ")}.` : "Not reused yet.";
+    body.append(el("strong", "", lesson.text), el("p", "", used));
+    row.append(el("span", "rule-src", `#${lesson.pr}`), body);
+    learned.append(row);
+  }
+
+  const inNumbers = reportCard("The night in numbers", null, true);
+  const list = el("dl", "numbers");
+  for (const { label, value } of report.numbers) {
+    const item = el("div");
+    item.append(el("dt", "", label), el("dd", "", value));
+    list.append(item);
+  }
+  inNumbers.append(list);
+
+  const cards = [ready_, repaired, needs, learned, inNumbers];
+  cards.forEach((card, index) => {
+    card.style.animationDelay = `${200 + index * 90}ms`;
+  });
+  keepFocus(() => $("reportBody").replaceChildren(...cards));
+
+  const raw = $("reportRaw");
+  if (report.link === "/report.md") {
+    const open = el("a", "", "Open report.md");
+    open.href = "/report.md";
+    open.target = "_blank";
+    open.rel = "noopener";
+    raw.replaceChildren(open);
+  } else {
+    raw.replaceChildren(document.createTextNode("report.md is not written yet: the Dancer writes it when the night ends."));
+  }
+  if (animate) countUp(numbers);
+}
+
+function openReport() {
+  if (!view.latest) return;
+  const dialog = $("reportDialog");
+  drawReport(view.latest, mayAnimate());
+  if (!dialog.open) dialog.showModal();
+  $("reportClose").focus();
+}
+
+/** Once for each night, the first time it is seen finished. */
+function maybeOpenReport(snapshot) {
+  const { report } = snapshot.hive;
+  if (!report.final || $("reportDialog").open) return;
+  const key = `${REPORT_SEEN}${snapshot.night.folder ?? ""}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "yes");
+  } catch {
+    // Without storage it opens once for this page, which the flag below keeps.
+    if (view.reportOpened) return;
+  }
+  view.reportOpened = true;
+  openReport();
+}
+
 function draw(snapshot) {
   view.latest = snapshot;
+  drawReportButton(snapshot);
+  if ($("reportDialog").open) drawReport(snapshot, false);
+  maybeOpenReport(snapshot);
   drawTop(snapshot);
   drawKpis(snapshot);
   drawQueen(snapshot);
@@ -603,6 +789,38 @@ $("btnMotion").addEventListener("click", () => {
     // Not kept, then; the switch still works for this visit.
   }
   drawMotion();
+});
+
+$("btnReport").addEventListener("click", (event) => {
+  const report = view.latest?.hive.report;
+  if (!report) return;
+  // A running night shows its report so far, on Shift-click only.
+  const preview = event.shiftKey && view.latest.night.status !== "none";
+  if (report.button.enabled || preview) openReport();
+  else toast(report.button.title);
+});
+
+$("reportClose").addEventListener("click", () => $("reportDialog").close());
+
+/** Escape closes the dialog by itself; either way, focus goes back to the button unless a receipt took it. */
+$("reportDialog").addEventListener("close", () => {
+  if (countFrame !== null) cancelAnimationFrame(countFrame);
+  countFrame = null;
+  if (view.receiptFocus) view.receiptFocus = false;
+  else $("btnReport").focus();
+});
+
+$("reportDialog").addEventListener("click", (event) => {
+  const target = event.target instanceof Element ? event.target.closest("[data-receipt]") : null;
+  if (!target) return;
+  view.receiptFocus = true;
+  $("reportDialog").close();
+  inspect(Number(target.dataset.receipt));
+  const receipt = document.querySelector("#inspCard details.receipt");
+  if (receipt) receipt.open = true;
+  const card = $("inspCard");
+  card.scrollIntoView({ behavior: mayAnimate() ? "smooth" : "auto", block: "center" });
+  (receipt?.querySelector("summary") ?? card).focus?.();
 });
 
 $("prFilter").addEventListener("change", (event) => {

@@ -95,6 +95,9 @@ describe("main, serving", () => {
     const page = (await ask("GET", "/")).body;
     expect(page).toMatch(/id="stageBadge" hidden/);
     expect(page).toMatch(/id="inspBadge" hidden/);
+    // The morning report: a button beside the status pill, and a dialog that the script fills in.
+    expect(page).toMatch(/id="statusPill"[\s\S]*id="btnReport"[^>]*aria-haspopup="dialog"/);
+    expect(page).toMatch(/<dialog class="report" id="reportDialog"/);
     expect(await ask("GET", "/app.js")).toMatchObject({ body: expect.not.stringContaining("base64") });
     for (const bee of ["queen", "scout", "nurse", "builder", "guard", "dancer"]) {
       const response = { writeHead: vi.fn(), end: vi.fn() };

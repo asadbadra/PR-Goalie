@@ -23,6 +23,7 @@
     </div>
     <div class="controls">
       <span class="live-pill idle" id="statusPill" role="status"><i class="live-dot"></i><span id="statusWord">Loading…</span></span>
+      <button class="report-btn off" id="btnReport" type="button" aria-disabled="true" aria-haspopup="dialog" aria-controls="reportDialog">Morning report</button>
       <button class="motion-toggle" id="btnMotion" type="button" aria-pressed="false" title="Turn the bee and flight animations on or off">
         <span class="switch"></span><span>Motion</span>
       </button>
@@ -126,6 +127,19 @@
     <span id="footRight"></span>
   </footer>
 </main>
+
+<dialog class="report" id="reportDialog" aria-labelledby="reportTitle">
+  <div class="report-head">
+    <div>
+      <div class="eyebrow">Morning report <span class="tag active" id="reportSoFar" hidden>So far</span></div>
+      <h2 id="reportTitle">The night</h2>
+    </div>
+    <button class="report-close" id="reportClose" type="button" aria-label="Close the report">✕</button>
+  </div>
+  <div class="kpi-grid report-kpis" id="reportKpis"></div>
+  <div class="report-grid" id="reportBody"></div>
+  <p class="report-raw" id="reportRaw"></p>
+</dialog>
 
 <div class="toast" id="toast" role="status"></div>
 <script src="/app.js"></script>

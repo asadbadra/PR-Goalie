@@ -54,6 +54,11 @@ a { color: var(--gold); }
 .live-pill.done { color: var(--fixed); } .live-pill.done .live-dot { background: var(--fixed); animation: none; }
 .live-pill.idle { color: var(--muted); } .live-pill.idle .live-dot { background: var(--dim); animation: none; }
 .motion-off .live-dot { animation: none; box-shadow: none; }
+/* not in the design: the morning report's button, in the pill and KPI style */
+.report-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--bg-subtle); font-size: 0.78rem; font-weight: 650; color: var(--text); transition: background 0.2s ease, color 0.2s ease; }
+.report-btn:hover { border-color: var(--gold-border); }
+.report-btn.off { color: var(--dim); border-style: dashed; cursor: default; }
+.report-btn.gold { background: var(--gold); color: #101917; border-color: var(--gold); box-shadow: 0 2px 12px rgba(240, 189, 81, 0.28); }
 .motion-toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 0.78rem; color: var(--muted); padding: 4px 6px; }
 .switch { width: 30px; height: 17px; border-radius: 99px; background: var(--line-strong); position: relative; transition: background 0.2s ease; }
 .switch::after { content: ""; position: absolute; top: 2.5px; left: 2.5px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform 0.2s var(--ease); }
@@ -229,11 +234,38 @@ h1 { font-size: clamp(1.75rem, 3vw, 2.45rem); font-weight: 700; letter-spacing: 
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(60px); background: var(--panel-elev); color: var(--gold); border: 1px solid var(--gold-border); padding: 9px 16px; border-radius: 10px; font-size: 0.8rem; font-weight: 600; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transition: all 0.25s var(--ease); z-index: 90; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* not in the design: the morning report, a dialog over the page in the design's panels and chips */
+dialog.report { width: min(1420px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); margin: 16px auto; padding: 22px clamp(16px, 3vw, 32px) 26px; background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); overflow-y: auto; }
+dialog.report::backdrop { background: rgba(8, 12, 11, 0.74); backdrop-filter: blur(4px); }
+.report-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.report-head h2 { font-size: clamp(1.4rem, 2.4vw, 2rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.12; overflow-wrap: anywhere; }
+.report-head .tag { margin-left: 6px; vertical-align: middle; }
+.report-close { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--muted); font-size: 0.95rem; flex: none; }
+.report-close:hover { color: var(--gold); border-color: var(--gold-border); }
+.report-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; }
+.report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.report-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.report-card.wide { grid-column: 1 / -1; }
+.report-card h3 { font-size: 0.95rem; font-weight: 680; letter-spacing: -0.02em; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.report-card h3 b { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); background: var(--bg-subtle); border: 1px solid var(--line-strong); border-radius: 6px; padding: 1px 7px; }
+.report-card p { font-size: 0.8rem; color: var(--muted); margin-top: 6px; overflow-wrap: anywhere; }
+a.pr-chip { text-decoration: none; display: inline-block; }
+.pr-chip.repaired { border-color: rgba(110, 196, 180, 0.45); color: var(--fixed); }
+.receipt-link { margin-top: 5px; font-size: 0.74rem; color: var(--gold); text-decoration: underline; }
+.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 18px; }
+.numbers div { border-top: 1px solid var(--line); padding-top: 8px; min-width: 0; }
+.numbers dt { font-size: 0.72rem; color: var(--dim); }
+.numbers dd { font-size: 0.84rem; color: var(--text); margin-top: 2px; overflow-wrap: anywhere; }
+.report-raw { margin-top: 16px; font-size: 0.8rem; color: var(--muted); }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.report-animate .report-card, .report-animate .kpi { animation: fadeUp 0.45s var(--ease) both; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
 @media (max-width: 1080px) { .main-grid, .bottom-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
+  .report-grid, .kpi-grid.report-kpis { grid-template-columns: 1fr; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .brand-sep, .brand-repo { display: none; }
   .queen-strip { flex-direction: column; align-items: flex-start; }
