@@ -25,7 +25,8 @@ const TEST_NAME = /(?:\.(?:test|spec)\.[^/]+|(?:^|\/)test_[^/]+\.py|_test\.(?:py
 
 export const isTestFile = (path: string): boolean => TEST_FOLDER.test(path) || TEST_NAME.test(path);
 
-const TEST_CASE = /\b(?:it|test|specify)(?:\.(?:each|concurrent|only|skip|todo|failing|fails)\b[^(\n]*)?\s*\(|\bdef test_\w*\s*\(|\bfunc Test\w*\s*\(/g;
+// Each part matches characters the next cannot, so a long line cannot make it backtrack.
+const TEST_CASE = /\b(?:it|test|specify)(?:\.\w+)*[ \t]*[(`]|\bdef test_\w*[ \t]*\(|\bfunc Test\w*[ \t]*\(/g;
 const SKIPPED = /\.(?:skip|only|todo)\b|\b(?:xit|xtest|xdescribe|xspecify|fit|fdescribe)\s*\(|@pytest\.mark\.(?:skip|xfail)|@unittest\.skip|\bt\.Skip\(/g;
 const ASSERTION = /\bexpect\s*\(|\bassert(?:\.\w+)?\s*\(|\bassert\s|\.should\b|\bt\.(?:Error|Fatal)f?\(/g;
 const SWITCH_OFF =

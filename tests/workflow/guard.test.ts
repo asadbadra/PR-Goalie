@@ -60,6 +60,21 @@ describe("each rule", () => {
     expect(broken(cheat)).toContain(rule);
   });
 
+  it("counts test cases quickly in a very long line", () => {
+    const long = `it.each${".x".repeat(50_000)}${" ".repeat(50_000)}y ${"it(".repeat(10)}`;
+    const started = performance.now();
+    expect(broken(change("tests/a.test.ts", long, long.slice(0, -3)))).toEqual([
+      "a test file has fewer test cases than before",
+    ]);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it("counts it.each with a table, and template tests", () => {
+    expect(broken(change("tests/a.test.ts", "it.each([1])(\"a\", f);\ntest`x`;\n", "it.each([1])(\"a\", f);\n"))).toEqual([
+      "a test file has fewer test cases than before",
+    ]);
+  });
+
   it("knows every rule it lists", () => {
     expect(GUARD_RULES).toHaveLength(7);
   });

@@ -362,5 +362,7 @@ $("d-follow").addEventListener("click", () => {
     drawDetail(latest);
   }
 });
-poll();
-setInterval(poll, 2000);
+poll().catch(() => undefined);
+setInterval(() => {
+  poll().catch(() => undefined);
+}, 2000);

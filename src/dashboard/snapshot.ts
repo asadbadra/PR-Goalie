@@ -122,7 +122,7 @@ function pipelineOf(segment: LogEntry[], isActive: boolean): PipelineStep[] {
 
 function lastPausedUntil(entries: LogEntry[]): number | null {
   const event = last(entries, ({ step }) => step === "repairs-paused" || step === "repairs-resumed");
-  const until = event?.step === "repairs-paused" ? Date.parse(event.fields.until ?? "") : NaN;
+  const until = event?.step === "repairs-paused" ? Date.parse(event.fields.until ?? "") : Number.NaN;
   return Number.isNaN(until) ? null : until;
 }
 
