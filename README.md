@@ -56,7 +56,7 @@ npm run dashboard -- [--run runs/<night>] [--port 4317] [--hours 6]
 
 Then open the address it prints, `http://127.0.0.1:4317`. It reads the night's files and nothing else: it changes nothing, and runs no `gh`, `git`, Tirion or model. It listens on your own machine only, and works offline. Without `--run` it shows the newest night under `runs/`. `--hours` is the night's length, for the countdown; use the same value as the night.
 
-The page shows the crew as a hive. The names are only for display: the code, the log and the agent ids keep the plain names. The Queen is fixed rules, not a model; the Nurse, the Guard's Reviewer and the Dancer are the model agents, and the Builder is Tirion.
+The page shows the crew as a hive, in a dark forest and honey-gold design (`docs/design/hive-approved.html`). It asks the server for a fresh snapshot every 2 seconds, so nothing on it is fixed in advance. The names are only for display: the code, the log and the agent ids keep the plain names. The Queen is fixed rules, not a model; the Nurse, the Guard's Reviewer and the Dancer are the model agents, and the Builder is Tirion. Each of the six bees has its own picture in `src/dashboard/public/bees/`.
 
 | Bee | Role | What it is |
 |---|---|---|
@@ -67,12 +67,15 @@ The page shows the crew as a hive. The names are only for display: the code, the
 | Guard | Reviewer | the hard rules below, then the Reviewer agent |
 | Dancer | Reporter | the Reporter agent |
 
-- **Headline:** one sentence on how far the night is, with what needs you highlighted, beside the status, the time left and the last sign of life. A banner at the top says when repairs are paused or the night has gone quiet.
-- **The comb:** one cell per pull request, in queue order, each with a mark: ✓ ready (honey), + repaired (mended by the colony), ! needs you (set aside for you), ● in hand. Click a cell to see its seven steps, its last handoff and its receipt.
-- **The colony:** the Queen's bar and the rooms of the Scout, Nurse, Builder and Guard, with what each is doing. A dot travels between rooms on each handoff. The Dancer says when the report is due, and links it once it is written.
-- **Set aside for you:** the pull requests that need a person, grouped by reason.
-- **Hive memory, Stores and health:** the lessons and where they were used; setup, whether the log is intact, restarts, and the Builder, model and time budgets.
-- **Merge order and Live log:** the merge advice once the night is over, and the end of the log.
+- **App bar:** the repository and a status pill with a word and a colour: Working, Paused (until when, and why), No sign of life (no heartbeat for over 3 minutes), Stopped, Finished or No night yet. The Motion switch turns the animations on or off; it starts off when your system asks for reduced motion, and the page remembers your choice.
+- **Hero and run window:** how many pull requests are processed, who is working on which one and how many need your decision, changing with the status. Beside it, a bar from the start of the night to the report, with the time left.
+- **KPI cards and outcome bar:** ready to merge, needs attention (with its two biggest reasons), in progress and queued. A click on a card filters the honeycomb. The bar under them shows the share of each outcome.
+- **Agent workflow:** the Queen's strip with her last action and who is next, then the Scout, Nurse, Builder, Guard and Dancer on a curve. The bee at work has a pulsing ring and bobs; a pill with the number of the pull request in hand flies along the latest handoff. The bar underneath gives that handoff's from, to and reason. Click a bee to read its last action.
+- **PR Inspector:** follows the pull request in hand until you click a cell or a chip. It shows the title with a link to GitHub, the checks (with "flaky, failed x of y" where a check was run again), the seven steps (Fetch, Check, Publish, Gate, Repair, Recheck, Verdict), the last handoff and a collapsed receipt.
+- **Pull request hive:** one hexagonal cell per pull request, in queue order, each with a mark: ✓ ready, + repaired, ! needs you, ○ outdated, ● in progress, – queued. A filter and a legend with counts sit beside it.
+- **Needs you:** one row per reason (conflicts, quality gate, refused by a Guard rule, refused by the Reviewer, repair budget used, Builder run failed), with the count and a chip for each pull request; empty reasons are dimmed.
+- **Activity:** the last 20 events as sentences, newest first, and when the Dancer's report is due, or a link to it once it is written.
+- **Health & Rules:** the Builder, model-call and time meters; chips for the setup (with what is missing and how to fix it), whether the log is intact and restarts; the lessons of the hive memory and where they were reused; and, once the night is over, the merge-order advice.
 
 ## Trust checks
 
@@ -107,3 +110,4 @@ The Diagnoser, the Reviewer and the Reporter are agents on the Omega framework. 
 
 - **Tirion**: main coding tool
 - **Claude Code**: planning and review
+- Dashboard design and bee artwork: <to be filled in by the human>
