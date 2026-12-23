@@ -1,0 +1,99 @@
+{
+  "pr": 82,
+  "verdict": "needs-human",
+  "reason": "the SonarQube gate failed: new_security_rating is 3 (threshold 1), new_duplicated_lines_density is 16.9 (threshold 3)",
+  "startedAt": "2026-12-22T16:33:40.890Z",
+  "finishedAt": "2026-12-22T16:37:08.472Z",
+  "commits": {
+    "head": "12a403399249a4e9ebef70584fc02b09c9b64db5",
+    "synced": "77fd3edf178bd7544e0b686cade1e2cb9d955a09",
+    "repaired": "0e1164033fb1a429bd82612ecc160a1af808b155"
+  },
+  "checks": [
+    {
+      "name": "install",
+      "command": "npm install --ignore-scripts --no-audit --no-fund",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.432,
+      "outputTail": "\nup to date in 379ms"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.266,
+      "outputTail": "\n> papaparse@6.0.0-alpha.1 lint\n> npm run check\n\n\n> papaparse@6.0.0-alpha.1 check\n> biome check --diagnostic-level=error src\n\nChecked 54 files in 34ms. No fixes applied."
+    },
+    {
+      "name": "test",
+      "command": "npm run test-node",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 8.492,
+      "outputTail": "    \u001b[32m✔\u001b[39m Complete is called after aborting\n    \u001b[32m✔\u001b[39m Step functions can pause parsing\n    \u001b[32m✔\u001b[39m Step functions can resume parsing (510ms)\n    - Step functions can abort workers\n    - beforeFirstChunk manipulates only first chunk\n    - First chunk not modified if beforeFirstChunk returns nothing\n    \u001b[32m✔\u001b[39m Should correctly guess custom delimiter when passed delimiters to guess.\n    \u001b[32m✔\u001b[39m Should still correctly guess default delimiters when delimiters to guess are not given.\n    \u001b[32m✔\u001b[39m Data is correctly parsed with chunks and duplicated headers\n    - downloadTimeout aborts a slow remote request with a timeout error\n    - downloadTimeout does not interfere with a request that finishes in time\n    \u001b[32m✔\u001b[39m transformHeader is called exactly once per header when streaming in chunks\n\n  Browser Tests\n    - When parsing synchronously inside a web-worker not owned by PapaParse we should not invoke postMessage\n\n\n  269 passing (7s)\n  25 pending\n"
+    }
+  ],
+  "flaky": [],
+  "sonar": {
+    "status": "failed",
+    "analysedCommit": "0e1164033fb1a429bd82612ecc160a1af808b155"
+  },
+  "diagnosis": {
+    "cause": "quality-gate",
+    "summary": "The checks are all passing, but SonarQube reported several code quality and security issues.",
+    "repairable": true,
+    "evidence": []
+  },
+  "repair": {
+    "status": "repaired",
+    "reason": "all checks pass after 2 attempts",
+    "attempts": 2,
+    "files": 14,
+    "linesAdded": 36,
+    "linesRemoved": 34
+  },
+  "guard": [
+    {
+      "rule": "a test file was deleted",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer test cases than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test was skipped or made the only one",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer assertions than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a comment that switches a check off was added",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a check's configuration or a CI workflow changed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "the scripts of package.json changed",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "review": {
+    "approve": true,
+    "reason": "The pull request successfully addresses SonarQube code quality and security issues by replacing global parsing functions and number check methods with their standard `Number` equivalents, fixing process spawning paths to use absolute execution paths instead of brittle shell commands, and improving jQuery plugin iteration and test assertions."
+  },
+  "lessonsUsed": 1
+}

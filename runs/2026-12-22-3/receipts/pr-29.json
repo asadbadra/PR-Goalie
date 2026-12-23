@@ -1,0 +1,48 @@
+{
+  "pr": 29,
+  "verdict": "ready",
+  "reason": "nothing blocks it, and the crew changed no code",
+  "startedAt": "2026-12-22T15:44:34.599Z",
+  "finishedAt": "2026-12-22T15:44:50.684Z",
+  "commits": {
+    "head": "c874cac740c161f76b54c7ecd0704be0169b05f8",
+    "synced": "f7281723633a3d27e6ab82f2d8b611623a569795",
+    "repaired": null
+  },
+  "checks": [
+    {
+      "name": "install",
+      "command": "npm install --ignore-scripts --no-audit --no-fund",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.383,
+      "outputTail": "\nup to date in 330ms"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.723,
+      "outputTail": "\n> papaparse@5.7.2 lint\n> eslint --no-ignore papaparse.js Gruntfile.js .eslintrc.js 'tests/**/*.js'\n"
+    },
+    {
+      "name": "test",
+      "command": "npm run test-node",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 8.392,
+      "outputTail": "    \u001b[32m✔\u001b[39m Step functions can resume parsing (505ms)\n    - Step functions can abort workers\n    - beforeFirstChunk manipulates only first chunk\n    - First chunk not modified if beforeFirstChunk returns nothing\n    \u001b[32m✔\u001b[39m Should correctly guess custom delimiter when passed delimiters to guess.\n    \u001b[32m✔\u001b[39m Should still correctly guess default delimiters when delimiters to guess are not given.\n    \u001b[32m✔\u001b[39m Data is correctly parsed with chunks and duplicated headers\n    - downloadTimeout aborts a slow remote request with a timeout error\n    - downloadTimeout does not interfere with a request that finishes in time\nDuplicate headers found and renamed.\n    \u001b[32m✔\u001b[39m Transforms and renames duplicate headers after a chunk containing only a skipped line\n    \u001b[32m✔\u001b[39m transformHeader is called exactly once per header when streaming in chunks\n\n  Browser Tests\n    - When parsing synchronously inside a web-worker not owned by PapaParse we should not invoke postMessage\n\n\n  272 passing (7s)\n  25 pending\n"
+    }
+  ],
+  "flaky": [],
+  "sonar": {
+    "status": "passed",
+    "analysedCommit": "f7281723633a3d27e6ab82f2d8b611623a569795"
+  },
+  "diagnosis": null,
+  "repair": null,
+  "guard": [],
+  "review": null,
+  "lessonsUsed": 0
+}

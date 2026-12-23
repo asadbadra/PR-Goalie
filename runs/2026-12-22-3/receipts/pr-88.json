@@ -1,0 +1,57 @@
+{
+  "pr": 88,
+  "verdict": "needs-human",
+  "reason": "repair budget used; failing on the pull request but not on main: lint",
+  "startedAt": "2026-12-22T16:39:17.595Z",
+  "finishedAt": "2026-12-22T16:40:19.874Z",
+  "commits": {
+    "head": "3066696b4794e97bdf89e7bbd6510f82320d085a",
+    "synced": "fc6ede548fe07641a08369a68c228e145d3a3f52",
+    "repaired": null
+  },
+  "checks": [
+    {
+      "name": "install",
+      "command": "npm install --ignore-scripts --no-audit --no-fund",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.351,
+      "outputTail": "\nup to date in 302ms"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "status": "fail",
+      "exitCode": 1,
+      "durationSec": 0.657,
+      "outputTail": "\n> papaparse@5.7.2 lint\n> eslint --no-ignore papaparse.js Gruntfile.js .eslintrc.js 'tests/**/*.js'\n\n\n/home/dev/run/work/night/pr/papaparse.js\n  31:39  error  'globalThis' is not defined  no-undef\n\n✖ 1 problem (1 error, 0 warnings)\n"
+    },
+    {
+      "name": "test",
+      "command": "npm run test-node",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 8.465,
+      "outputTail": "    \u001b[32m✔\u001b[39m Complete is called after aborting\n    \u001b[32m✔\u001b[39m Step functions can pause parsing\n    \u001b[32m✔\u001b[39m Step functions can resume parsing (504ms)\n    - Step functions can abort workers\n    - beforeFirstChunk manipulates only first chunk\n    - First chunk not modified if beforeFirstChunk returns nothing\n    \u001b[32m✔\u001b[39m Should correctly guess custom delimiter when passed delimiters to guess.\n    \u001b[32m✔\u001b[39m Should still correctly guess default delimiters when delimiters to guess are not given.\n    \u001b[32m✔\u001b[39m Data is correctly parsed with chunks and duplicated headers\n    - downloadTimeout aborts a slow remote request with a timeout error\n    - downloadTimeout does not interfere with a request that finishes in time\n    \u001b[32m✔\u001b[39m transformHeader is called exactly once per header when streaming in chunks\n\n  Browser Tests\n    - When parsing synchronously inside a web-worker not owned by PapaParse we should not invoke postMessage\n\n\n  269 passing (8s)\n  25 pending\n"
+    }
+  ],
+  "flaky": [],
+  "sonar": {
+    "status": "passed",
+    "analysedCommit": "fc6ede548fe07641a08369a68c228e145d3a3f52"
+  },
+  "diagnosis": {
+    "cause": "pr-bug",
+    "summary": "ESLint fails because globalThis is not recognized as defined in the current eslint configuration.",
+    "repairable": true,
+    "evidence": [
+      "looked at the diff of papaparse.js",
+      "searched for \"globalThis\": 1 matches",
+      "read .eslintrc.js 1-100"
+    ]
+  },
+  "repair": null,
+  "guard": [],
+  "review": null,
+  "lessonsUsed": 0
+}

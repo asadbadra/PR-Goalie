@@ -1,0 +1,84 @@
+{
+  "pr": 69,
+  "verdict": "repaired",
+  "reason": "nothing blocks it after the crew's repair",
+  "startedAt": "2026-12-22T16:27:11.724Z",
+  "finishedAt": "2026-12-22T16:28:14.703Z",
+  "commits": {
+    "head": "9a48c13da26cf0a4bd7d75dcb9cc7edbc4be9539",
+    "synced": "52d964139dfbb27c4eefc279316bffac88a508a2",
+    "repaired": null
+  },
+  "checks": [
+    {
+      "name": "install",
+      "command": "npm install --ignore-scripts --no-audit --no-fund",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.349,
+      "outputTail": "\nup to date in 298ms"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.642,
+      "outputTail": "\n> papaparse@5.7.2 lint\n> eslint --no-ignore papaparse.js Gruntfile.js .eslintrc.js 'tests/**/*.js'\n"
+    },
+    {
+      "name": "test",
+      "command": "npm run test-node",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 8.532,
+      "outputTail": "    \u001b[32m✔\u001b[39m Complete is called after aborting\n    \u001b[32m✔\u001b[39m Step functions can pause parsing\n    \u001b[32m✔\u001b[39m Step functions can resume parsing (512ms)\n    - Step functions can abort workers\n    - beforeFirstChunk manipulates only first chunk\n    - First chunk not modified if beforeFirstChunk returns nothing\n    \u001b[32m✔\u001b[39m Should correctly guess custom delimiter when passed delimiters to guess.\n    \u001b[32m✔\u001b[39m Should still correctly guess default delimiters when delimiters to guess are not given.\n    \u001b[32m✔\u001b[39m Data is correctly parsed with chunks and duplicated headers\n    - downloadTimeout aborts a slow remote request with a timeout error\n    - downloadTimeout does not interfere with a request that finishes in time\n    \u001b[32m✔\u001b[39m transformHeader is called exactly once per header when streaming in chunks\n\n  Browser Tests\n    - When parsing synchronously inside a web-worker not owned by PapaParse we should not invoke postMessage\n\n\n  276 passing (7s)\n  25 pending\n"
+    }
+  ],
+  "flaky": [],
+  "sonar": {
+    "status": "passed",
+    "analysedCommit": "52d964139dfbb27c4eefc279316bffac88a508a2"
+  },
+  "diagnosis": null,
+  "repair": null,
+  "guard": [
+    {
+      "rule": "a test file was deleted",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer test cases than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test was skipped or made the only one",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer assertions than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a comment that switches a check off was added",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a check's configuration or a CI workflow changed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "the scripts of package.json changed",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "review": null,
+  "lessonsUsed": 0
+}

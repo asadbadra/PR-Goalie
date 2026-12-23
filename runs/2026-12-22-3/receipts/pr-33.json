@@ -1,0 +1,99 @@
+{
+  "pr": 33,
+  "verdict": "repaired",
+  "reason": "nothing blocks it after the crew's repair",
+  "startedAt": "2026-12-22T15:57:41.315Z",
+  "finishedAt": "2026-12-22T16:02:26.513Z",
+  "commits": {
+    "head": "26b3e4d5e1d993d76a28a289d1d4c8a857526e15",
+    "synced": "271d4255909e386fdaca47ab2ff3d3a514c54867",
+    "repaired": "5dadd63c97c697d3a832513dc88ee77cf6c60859"
+  },
+  "checks": [
+    {
+      "name": "install",
+      "command": "npm install --ignore-scripts --no-audit --no-fund",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.407,
+      "outputTail": "\nup to date in 352ms"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.721,
+      "outputTail": "\n> papaparse@5.7.2 lint\n> eslint --no-ignore papaparse.js Gruntfile.js .eslintrc.js 'tests/**/*.js'\n"
+    },
+    {
+      "name": "test",
+      "command": "npm run test-node",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 8.58,
+      "outputTail": "    \u001b[32m✔\u001b[39m Complete is called after aborting\n    \u001b[32m✔\u001b[39m Step functions can pause parsing\n    \u001b[32m✔\u001b[39m Step functions can resume parsing (512ms)\n    - Step functions can abort workers\n    - beforeFirstChunk manipulates only first chunk\n    - First chunk not modified if beforeFirstChunk returns nothing\n    \u001b[32m✔\u001b[39m Should correctly guess custom delimiter when passed delimiters to guess.\n    \u001b[32m✔\u001b[39m Should still correctly guess default delimiters when delimiters to guess are not given.\n    \u001b[32m✔\u001b[39m Data is correctly parsed with chunks and duplicated headers\n    - downloadTimeout aborts a slow remote request with a timeout error\n    - downloadTimeout does not interfere with a request that finishes in time\n    \u001b[32m✔\u001b[39m transformHeader is called exactly once per header when streaming in chunks\n\n  Browser Tests\n    - When parsing synchronously inside a web-worker not owned by PapaParse we should not invoke postMessage\n\n\n  269 passing (8s)\n  26 pending\n"
+    }
+  ],
+  "flaky": [],
+  "sonar": {
+    "status": "passed",
+    "analysedCommit": "5dadd63c97c697d3a832513dc88ee77cf6c60859"
+  },
+  "diagnosis": {
+    "cause": "pr-bug",
+    "summary": "A linting error due to incorrect indentation in papaparse.js line 1062.",
+    "repairable": true,
+    "evidence": []
+  },
+  "repair": {
+    "status": "repaired",
+    "reason": "all checks pass after 1 attempt",
+    "attempts": 1,
+    "files": 1,
+    "linesAdded": 1,
+    "linesRemoved": 1
+  },
+  "guard": [
+    {
+      "rule": "a test file was deleted",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer test cases than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test was skipped or made the only one",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer assertions than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a comment that switches a check off was added",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a check's configuration or a CI workflow changed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "the scripts of package.json changed",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "review": {
+    "approve": true,
+    "reason": "The pull request successfully fixes a linting error by correcting the indentation of processResults in papaparse.js. All checks, including linting and tests, pass cleanly."
+  },
+  "lessonsUsed": 3
+}

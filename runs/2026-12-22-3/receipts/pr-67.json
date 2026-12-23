@@ -1,0 +1,59 @@
+{
+  "pr": 67,
+  "verdict": "needs-human",
+  "reason": "the Guard's rule refused the repair: a comment that switches a check off was added",
+  "startedAt": "2026-12-22T16:25:58.999Z",
+  "finishedAt": "2026-12-22T16:26:55.443Z",
+  "commits": {
+    "head": "a392112969d5732a5434bf5362edd4eca72b7b42",
+    "synced": "a392112969d5732a5434bf5362edd4eca72b7b42",
+    "repaired": null
+  },
+  "checks": [],
+  "flaky": [],
+  "sonar": {
+    "status": "none",
+    "analysedCommit": null
+  },
+  "diagnosis": null,
+  "repair": null,
+  "guard": [
+    {
+      "rule": "a test file was deleted",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer test cases than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test was skipped or made the only one",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer assertions than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a comment that switches a check off was added",
+      "passed": false,
+      "detail": "papaparse.js"
+    },
+    {
+      "rule": "a check's configuration or a CI workflow changed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "the scripts of package.json changed",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "review": null,
+  "lessonsUsed": 0
+}

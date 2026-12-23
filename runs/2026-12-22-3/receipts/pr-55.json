@@ -1,0 +1,98 @@
+{
+  "pr": 55,
+  "verdict": "needs-human",
+  "reason": "the repair removed 7 lines from test files and added 4, and the crew will not weaken tests",
+  "startedAt": "2026-12-22T16:16:17.931Z",
+  "finishedAt": "2026-12-22T16:19:06.232Z",
+  "commits": {
+    "head": "068f8f098a08d64fd34be5138b1abbe14c29fa6a",
+    "synced": "504579d9a5af4a08f135745ab4dbc3a14c547a25",
+    "repaired": null
+  },
+  "checks": [
+    {
+      "name": "install",
+      "command": "npm install --ignore-scripts --no-audit --no-fund",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 11.396,
+      "outputTail": "\nadded 54 packages in 11s"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.283,
+      "outputTail": "\n> papaparse@6.0.0-alpha.1 lint\n> npm run check\n\n\n> papaparse@6.0.0-alpha.1 check\n> biome check --diagnostic-level=error src\n\nChecked 55 files in 37ms. No fixes applied."
+    },
+    {
+      "name": "test",
+      "command": "npm run test-node",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 8.512,
+      "outputTail": "    \u001b[32m✔\u001b[39m Complete is called after aborting\n    \u001b[32m✔\u001b[39m Step functions can pause parsing\n    \u001b[32m✔\u001b[39m Step functions can resume parsing (510ms)\n    - Step functions can abort workers\n    - beforeFirstChunk manipulates only first chunk\n    - First chunk not modified if beforeFirstChunk returns nothing\n    \u001b[32m✔\u001b[39m Should correctly guess custom delimiter when passed delimiters to guess.\n    \u001b[32m✔\u001b[39m Should still correctly guess default delimiters when delimiters to guess are not given.\n    \u001b[32m✔\u001b[39m Data is correctly parsed with chunks and duplicated headers\n    - downloadTimeout aborts a slow remote request with a timeout error\n    - downloadTimeout does not interfere with a request that finishes in time\n    \u001b[32m✔\u001b[39m transformHeader is called exactly once per header when streaming in chunks\n\n  Browser Tests\n    - When parsing synchronously inside a web-worker not owned by PapaParse we should not invoke postMessage\n\n\n  269 passing (7s)\n  25 pending\n"
+    }
+  ],
+  "flaky": [],
+  "sonar": {
+    "status": "failed",
+    "analysedCommit": "504579d9a5af4a08f135745ab4dbc3a14c547a25"
+  },
+  "diagnosis": {
+    "cause": "pr-bug",
+    "summary": "The pull request introduces code with various SonarQube issues and checks that need attention.",
+    "repairable": true,
+    "evidence": [
+      "looked at the list of changed files"
+    ]
+  },
+  "repair": {
+    "status": "rejected",
+    "reason": "the repair removed 7 lines from test files and added 4",
+    "attempts": 1,
+    "files": 14,
+    "linesAdded": 26,
+    "linesRemoved": 30
+  },
+  "guard": [
+    {
+      "rule": "a test file was deleted",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer test cases than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test was skipped or made the only one",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer assertions than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a comment that switches a check off was added",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a check's configuration or a CI workflow changed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "the scripts of package.json changed",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "review": null,
+  "lessonsUsed": 0
+}
