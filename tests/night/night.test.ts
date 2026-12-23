@@ -92,6 +92,7 @@ function setup(mainFiles: Record<string, string> = { "docs.md": "docs\n" }) {
       clock.now += ms;
       duringSleep.shift()?.();
     },
+    retryWait: async () => undefined,
     stateDir: join(target.dir, "state"),
     runsDir: join(target.dir, "runs"),
   } satisfies NightDeps;
@@ -723,6 +724,60 @@ describe("watch mode", () => {
     await night.run({}, { gh });
     expect(night.logLines(/could not look for changes/)).toHaveLength(1);
     expect(night.logLines(/ finished /)).toHaveLength(1);
+  });
+});
+
+describe("the clock and the hourly limit", () => {
+  it("ends properly when the wall clock jumps past the deadline, as after a laptop's sleep", async () => {
+    const night = setup();
+    const { clock } = night;
+    night.target.openPr({ "src/one.txt": "ok\n" });
+    // The wait never ends by itself, as a timer that does not count the time asleep. The clock jumps.
+    const sleep = () => {
+      setTimeout(() => void (clock.now += 10 * 60 * MINUTE), 30);
+      return new Promise<void>(() => undefined);
+    };
+    await night.run({ hours: 1 }, { sleep, watchEveryMs: 5 });
+    expect(night.verdicts()).toEqual({ 1: "ready" });
+    expect(night.logLines(/ finished /)).toHaveLength(1);
+    expect(night.runFile("report.md")).toContain("| ready | 1 | #1 |");
+  });
+
+  const hourly = (hours: number) => ({ hours, limits: { tirionRunsPerHour: 1, tirionRunsPerNight: 20, modelCalls: 400 } });
+
+  it("has a pull request wait for the hourly limit, and repair it once a run is free", async () => {
+    const night = setup();
+    const { target, clock } = night;
+    for (const name of ["one", "two", "three"]) target.openPr({ [`src/${name}.txt`]: "BAD\n" });
+    const from = clock.now;
+    const runs: number[] = [];
+    await night.run(hourly(3), {
+      runTirion: (task, checkout) => {
+        runs.push((clock.now - from) / MINUTE);
+        return night.deps.runTirion(task, checkout);
+      },
+    });
+    expect(runs).toEqual([0, 60, 120]);
+    expect(night.verdicts()).toEqual({ 1: "repaired", 2: "repaired", 3: "repaired" });
+    expect(night.logLines(/step=repairs-paused until=2026-12-21T22:00:00.000Z reason="hourly repair limit"/)).not.toHaveLength(0);
+    expect(night.logLines(/step=repairs-resumed/).length).toBeGreaterThan(0);
+    expect(night.logLines(/step=tirion result=not-started/)).toEqual([]);
+  });
+
+  it("sets a pull request aside only when the hourly limit leaves no run before the night ends", async () => {
+    const night = setup();
+    for (const name of ["one", "two", "three"]) night.target.openPr({ [`src/${name}.txt`]: "BAD\n" });
+    await night.run(hourly(1.5));
+    expect(night.verdicts()).toEqual({ 1: "repaired", 2: "repaired", 3: "needs-human" });
+    expect(night.reasonOf(3)).toContain("repair budget used: the hourly limit allows no run before the night ends");
+  });
+
+  it("still sets a pull request aside at once when the limit for the night is used", async () => {
+    const night = setup();
+    for (const name of ["one", "two"]) night.target.openPr({ [`src/${name}.txt`]: "BAD\n" });
+    await night.run({ hours: 3, limits: { tirionRunsPerHour: 1, tirionRunsPerNight: 1, modelCalls: 400 } });
+    expect(night.verdicts()).toEqual({ 1: "repaired", 2: "needs-human" });
+    expect(night.reasonOf(2)).toMatch(/^repair budget used; failing/);
   });
 });
 

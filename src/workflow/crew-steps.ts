@@ -206,7 +206,7 @@ export function createSteps(context: CrewContext): PrSteps {
 
 /** A result that cannot be read counts as "not analysed", so it cannot cost the PR its verdict. */
 async function readSonar(
-  { sonar, projectKey, log }: CrewContext,
+  { sonar, projectKey, log, github, repo }: CrewContext,
   pr: number,
   published: PublishRecord | null,
 ): Promise<SonarRecord | null> {
@@ -216,7 +216,10 @@ async function readSonar(
   const { repairPr: number, sha } = published;
   const notAnalysed: SonarRecord = { gate: { status: "timeout", failedConditions: [] }, issues: [] };
   try {
-    const analysis = await sonar.waitForAnalysis(projectKey, number, sha);
+    // A push that changes no file, such as the same merge made on a later night, is not analysed anew.
+    const sameContent = async (analysedSha: string): Promise<boolean> =>
+      (await github.getTreeSha(repo, analysedSha)) === (await github.getTreeSha(repo, sha));
+    const analysis = await sonar.waitForAnalysis(projectKey, number, sha, { sameContent });
     if (analysis.status === "timeout") return notAnalysed;
     const gate = await sonar.getGate(projectKey, number);
     const issues = await sonar.getIssues(projectKey, number);

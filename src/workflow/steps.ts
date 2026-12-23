@@ -102,6 +102,17 @@ export class RepairStopped extends Error {
   override readonly name = "RepairStopped";
 }
 
+/**
+ * Thrown in place of a Tirion run that must wait only for the hourly limit, while the night has time.
+ * It is not a failure: the PR goes to the back of the queue and is repaired once a run is free.
+ */
+export class RepairDeferred extends Error {
+  override readonly name = "RepairDeferred";
+  constructor(readonly until: number) {
+    super(`the hourly repair limit is reached until ${new Date(until).toISOString()}`);
+  }
+}
+
 /** What is red about a PR before any repair. */
 export function problemsOf({ check, sonar }: PrRecord) {
   const failures = check.filter(({ status }) => status !== "pass");

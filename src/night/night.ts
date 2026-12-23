@@ -41,6 +41,10 @@ export interface NightDeps {
   sleep?: (ms: number) => Promise<unknown>;
   stateDir?: string;
   runsDir?: string;
+  /** How often the wall clock is compared with the deadline. Default a minute. */
+  watchEveryMs?: number;
+  /** Waits before GitHub is tried again after a momentary failure. Default: really waits. */
+  retryWait?: (seconds: number) => Promise<unknown>;
   /** Whether the tirion program is on PATH. Default true; the command line looks. */
   tirionAvailable?: boolean;
 }
@@ -107,7 +111,10 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
   // In the report's first line and in every comment. Unset on a night with everything set up.
   const notice = [NOTICES[settings.tirion], ...fallbacks].filter(Boolean).join(" ") || undefined;
   const stopping = new AbortController();
-  const github = createGitHub(guardGh(repo, deps.gh ?? runGh));
+  const github = createGitHub(guardGh(repo, deps.gh ?? runGh), {
+    wait: deps.retryWait,
+    note: (message) => log.note(message),
+  });
   const repoUrl = urlOf(repo);
   const mainOptions: MainBranchOptions = {
     repo, repoUrl, stateDir, redact, checkout: join(workdir, "main"),
@@ -172,7 +179,7 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     checkReruns: settings.checkReruns,
     deadline: () => state.deadline,
     now,
-    repairObstacle: tirion.findObstacle,
+    repairObstacle: tirion.findSendBackObstacle,
     hasModel: model !== undefined,
     lessons,
     crew: {
@@ -311,6 +318,46 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     }
   }
 
+  // A timer does not count the time a laptop sleeps, so the wall clock is compared with the deadline
+  // on a timer of its own. Once it has passed, every wait ends and the night is closed properly.
+  let deadlinePassed!: () => void;
+  const deadlineReached = new Promise<void>((resolve) => {
+    deadlinePassed = resolve;
+  });
+  const sleepOrDeadline = (ms: number) => Promise.race([sleep(ms), deadlineReached]);
+
+  /** Waits until the time, because the hourly repair limit holds back everything that is left. */
+  async function waitForRepairs(until: number, prs: number[]): Promise<void> {
+    const at = new Date(until).toISOString();
+    // The dashboard reads this as a pause: until when, and why.
+    const pr = prs[0]!;
+    log.event({ pr, step: "repairs-paused", until: at, reason: "hourly repair limit", waiting: prs.length });
+    log.note(`the hourly repair limit holds back ${prs.map((pr) => `#${pr}`).join(", ")} until ${at}`);
+    await sleepOrDeadline(Math.max(1, Math.min(until - now(), state.deadline - now())));
+    log.event({ pr, step: "repairs-resumed" });
+  }
+
+  /** How many pull requests had settled when the merge advice and the report were last made. */
+  let adviceAt = -1;
+  let reportedAt = -1;
+
+  /**
+   * The morning report is ready as soon as the queue is empty, and is written again when more work
+   * arrives and is done. The night's end writes the last one.
+   */
+  async function reportWhenQueueIsEmpty(): Promise<void> {
+    const { pending, in_progress: inProgress } = queue.counts();
+    if (main === undefined || pending + inProgress > 0 || stopping.signal.aborted) return;
+    if (now() >= state.deadline || reportedAt === settled) return;
+    mergeOrder = await adviseMerges();
+    adviceAt = settled;
+    // Without the model, as at a stop: the Dancer's summary is for the last report, and an early one
+    // that is written again as more work arrives should not spend a model call each time.
+    await report({ useModel: false });
+    reportedAt = settled;
+    log.note("the queue is empty: the morning report is written, and again if more work arrives");
+  }
+
   async function work(): Promise<void> {
     await refresh({ isStart: true });
     while (!stopping.signal.aborted) {
@@ -324,11 +371,15 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
           stop: stopping.signal,
           mayStart: () => now() < state.deadline,
           onSettled,
+          now,
+          takeDeferral: tirion.takeDeferral,
+          waitUntil: waitForRepairs,
         });
       }
+      await reportWhenQueueIsEmpty();
       const left = state.deadline - now();
       if (left <= 0) break;
-      await sleep(Math.min(WATCH_MS, left));
+      await sleepOrDeadline(Math.min(WATCH_MS, left));
       if (stopping.signal.aborted || now() >= state.deadline) break;
       try {
         await refresh({ isStart: false });
@@ -337,7 +388,10 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
       }
     }
     if (stopping.signal.aborted) return;
-    mergeOrder = await adviseMerges();
+    if (adviceAt !== settled) {
+      mergeOrder = await adviseMerges();
+      adviceAt = settled;
+    }
     await report();
     await state.finish(now());
     log.finished(queue.counts());
@@ -347,9 +401,14 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
     runDir,
     async run() {
       const stopHeartbeat = log.startHeartbeat(() => queue.counts(), MINUTE_MS);
+      const watch = setInterval(() => {
+        if (now() >= state.deadline) deadlinePassed();
+      }, deps.watchEveryMs ?? MINUTE_MS);
+      watch.unref();
       try {
         await work();
       } finally {
+        clearInterval(watch);
         stopHeartbeat();
       }
     },

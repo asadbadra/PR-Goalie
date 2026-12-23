@@ -95,7 +95,15 @@ describe("main, serving", () => {
     const page = (await ask("GET", "/")).body;
     expect(page).toMatch(/id="stageBadge" hidden/);
     expect(page).toMatch(/id="inspBadge" hidden/);
+    // The morning report: a button beside the status pill, and a dialog that the script fills in.
+    expect(page).toMatch(/id="statusPill"[\s\S]*id="btnReport"[^>]*aria-haspopup="dialog"/);
+    expect(page).toMatch(/<dialog class="report" id="reportDialog"/);
     expect(await ask("GET", "/app.js")).toMatchObject({ body: expect.not.stringContaining("base64") });
+    // The page code has no test rig, so its deep-link guard and the clamped count-up are checked in the source.
+    const script = (await ask("GET", "/app.js")).body;
+    expect(script).toMatch(/ASKED_FOR_A_VIEW[\s\S]*asked\.has\("pr"\) \|\| asked\.has\("tab"\)/);
+    expect(script).toMatch(/if \(ASKED_FOR_A_VIEW\) return;/);
+    expect(script).toContain("Math.max(0, Math.min(1, (now - start) / 700))");
     for (const bee of ["queen", "scout", "nurse", "builder", "guard", "dancer"]) {
       const response = { writeHead: vi.fn(), end: vi.fn() };
       http.handler?.({ method: "GET", url: `/bees/${bee}.png` }, response);

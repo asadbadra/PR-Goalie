@@ -72,6 +72,16 @@ export class NightState {
     return this.data.tirionRuns.filter((startedAt) => Date.parse(startedAt) > moment).length;
   }
 
+  /** When the hourly limit lets a run start: now when it does, else when the oldest run in the way is an hour old. */
+  nextRunFreeAt(now: number, perHour: number, hourMs: number): number {
+    const recent = this.data.tirionRuns
+      .map((startedAt) => Date.parse(startedAt))
+      .filter((at) => at > now - hourMs)
+      .sort((a, b) => a - b);
+    if (recent.length < perHour) return now;
+    return recent[recent.length - perHour]! + hourMs;
+  }
+
   /** Saves in turn: two writes of one file at the same time would get in each other's way. */
   save(): Promise<void> {
     this.saving = this.saving

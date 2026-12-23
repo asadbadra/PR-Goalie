@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { type Dashboard, parseDashboardArgs, startDashboard } from "./dashboard/main.js";
 import { banner, tirionOnPath } from "./index.js";
 import { openNight } from "./night/night.js";
+import { USAGE_EXIT } from "./supervise.js";
 import { parseSettings, type Settings, USAGE as NIGHT_USAGE } from "./night/settings.js";
 import { stopOnSignals } from "./night/signals.js";
 
@@ -52,7 +53,8 @@ export async function main(args: string[], deps: StartDeps = {}): Promise<number
     settings = parseSettings(split.nightArgs, deps.env ?? process.env);
   } catch (error) {
     printError(`${messageOf(error)}\n\n${USAGE}`);
-    return 1;
+    // Not 1: starting again would fail the same way, and the supervisor knows it.
+    return USAGE_EXIT;
   }
   if (settings === "help") {
     print(`${banner()}\n\n${USAGE}`);
