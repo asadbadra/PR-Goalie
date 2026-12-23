@@ -94,7 +94,7 @@ describe("the start command", () => {
     expect(help.printed[0]).toContain("--port <n>");
     expect(help.printed[0]).toContain("--tirion real|fake|off");
     const wrong = fakes();
-    expect(await main([], wrong.deps)).toBe(1);
+    expect(await main([], wrong.deps)).toBe(2);
     expect(wrong.errors[0]).toContain("--repo is required");
     expect(wrong.openNight).not.toHaveBeenCalled();
   });
