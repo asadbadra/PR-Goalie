@@ -1,0 +1,23 @@
+{
+  "pr": 90,
+  "verdict": "needs-human",
+  "reason": "repair budget used; conflicts with main are unresolved",
+  "startedAt": "2026-12-22T16:42:41.914Z",
+  "finishedAt": "2026-12-22T16:42:43.066Z",
+  "commits": {
+    "head": "27b68f283a56d1994c5cced49ecb364a6e445352",
+    "synced": "27b68f283a56d1994c5cced49ecb364a6e445352",
+    "repaired": null
+  },
+  "checks": [],
+  "flaky": [],
+  "sonar": {
+    "status": "none",
+    "analysedCommit": null
+  },
+  "diagnosis": null,
+  "repair": null,
+  "guard": [],
+  "review": null,
+  "lessonsUsed": 0
+}

@@ -1,0 +1,91 @@
+{
+  "pr": 74,
+  "verdict": "needs-human",
+  "reason": "SonarQube names no issue that could be repaired; the SonarQube gate failed: new_reliability_rating is 4 (threshold 1), new_security_rating is 3 (threshold 1), new_duplicated_lines_density is 16.8 (threshold 3)",
+  "startedAt": "2026-12-22T16:29:39.396Z",
+  "finishedAt": "2026-12-22T16:31:17.914Z",
+  "commits": {
+    "head": "afb794718fde6a6f5d2c385cf7eb49f5cd58d344",
+    "synced": "90f345e542d0c6bb932a2be8331bdfcedd9f9f28",
+    "repaired": null
+  },
+  "checks": [
+    {
+      "name": "install",
+      "command": "npm install --ignore-scripts --no-audit --no-fund",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 10.654,
+      "outputTail": "\nadded 54 packages in 11s"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.272,
+      "outputTail": "\n> papaparse@6.0.0-alpha.1 lint\n> npm run check\n\n\n> papaparse@6.0.0-alpha.1 check\n> biome check --diagnostic-level=error src\n\nChecked 55 files in 31ms. No fixes applied."
+    },
+    {
+      "name": "test",
+      "command": "npm run test-node",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 8.279,
+      "outputTail": "    \u001b[32m✔\u001b[39m Complete is called after aborting\n    \u001b[32m✔\u001b[39m Step functions can pause parsing\n    \u001b[32m✔\u001b[39m Step functions can resume parsing (506ms)\n    - Step functions can abort workers\n    - beforeFirstChunk manipulates only first chunk\n    - First chunk not modified if beforeFirstChunk returns nothing\n    \u001b[32m✔\u001b[39m Should correctly guess custom delimiter when passed delimiters to guess.\n    \u001b[32m✔\u001b[39m Should still correctly guess default delimiters when delimiters to guess are not given.\n    \u001b[32m✔\u001b[39m Data is correctly parsed with chunks and duplicated headers\n    - downloadTimeout aborts a slow remote request with a timeout error\n    - downloadTimeout does not interfere with a request that finishes in time\n    \u001b[32m✔\u001b[39m transformHeader is called exactly once per header when streaming in chunks\n\n  Browser Tests\n    - When parsing synchronously inside a web-worker not owned by PapaParse we should not invoke postMessage\n\n\n  269 passing (6s)\n  25 pending\n"
+    }
+  ],
+  "flaky": [],
+  "sonar": {
+    "status": "failed",
+    "analysedCommit": "90f345e542d0c6bb932a2be8331bdfcedd9f9f28"
+  },
+  "diagnosis": {
+    "cause": "pr-bug",
+    "summary": "PR 74 changes multiple files for v6 refactoring and dynamic typing.",
+    "repairable": true,
+    "evidence": [
+      "looked at the list of changed files"
+    ]
+  },
+  "repair": null,
+  "guard": [
+    {
+      "rule": "a test file was deleted",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer test cases than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test was skipped or made the only one",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a test file has fewer assertions than before",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a comment that switches a check off was added",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "a check's configuration or a CI workflow changed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "the scripts of package.json changed",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "review": null,
+  "lessonsUsed": 0
+}

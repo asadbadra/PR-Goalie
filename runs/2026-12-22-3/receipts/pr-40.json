@@ -1,0 +1,48 @@
+{
+  "pr": 40,
+  "verdict": "ready",
+  "reason": "nothing blocks it, and the crew changed no code",
+  "startedAt": "2026-12-22T16:08:38.506Z",
+  "finishedAt": "2026-12-22T16:08:54.319Z",
+  "commits": {
+    "head": "b9258253f2bf8daf1235179ffca55a01f3f34489",
+    "synced": "1e50d030b2a60181599f8febdf927f883e0c517c",
+    "repaired": null
+  },
+  "checks": [
+    {
+      "name": "install",
+      "command": "npm install --ignore-scripts --no-audit --no-fund",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.355,
+      "outputTail": "\nup to date in 304ms"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.664,
+      "outputTail": "\n> papaparse@5.7.2 lint\n> eslint --no-ignore papaparse.js Gruntfile.js .eslintrc.js 'tests/**/*.js'\n"
+    },
+    {
+      "name": "test",
+      "command": "npm run test-node",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 8.361,
+      "outputTail": "    \u001b[32m✔\u001b[39m Complete is called after aborting\n    \u001b[32m✔\u001b[39m Step functions can pause parsing\n    \u001b[32m✔\u001b[39m Step functions can resume parsing (502ms)\n    - Step functions can abort workers\n    - beforeFirstChunk manipulates only first chunk\n    - First chunk not modified if beforeFirstChunk returns nothing\n    \u001b[32m✔\u001b[39m Should correctly guess custom delimiter when passed delimiters to guess.\n    \u001b[32m✔\u001b[39m Should still correctly guess default delimiters when delimiters to guess are not given.\n    \u001b[32m✔\u001b[39m Data is correctly parsed with chunks and duplicated headers\n    - downloadTimeout aborts a slow remote request with a timeout error\n    - downloadTimeout does not interfere with a request that finishes in time\n    \u001b[32m✔\u001b[39m transformHeader is called exactly once per header when streaming in chunks\n\n  Browser Tests\n    - When parsing synchronously inside a web-worker not owned by PapaParse we should not invoke postMessage\n\n\n  272 passing (7s)\n  25 pending\n"
+    }
+  ],
+  "flaky": [],
+  "sonar": {
+    "status": "passed",
+    "analysedCommit": "1e50d030b2a60181599f8febdf927f883e0c517c"
+  },
+  "diagnosis": null,
+  "repair": null,
+  "guard": [],
+  "review": null,
+  "lessonsUsed": 0
+}

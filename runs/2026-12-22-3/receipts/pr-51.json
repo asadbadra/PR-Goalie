@@ -1,0 +1,59 @@
+{
+  "pr": 51,
+  "verdict": "needs-human",
+  "reason": "SonarQube names no issue that could be repaired; the SonarQube gate failed: new_duplicated_lines_density is 5.4 (threshold 3)",
+  "startedAt": "2026-12-22T16:12:51.765Z",
+  "finishedAt": "2026-12-22T16:14:00.216Z",
+  "commits": {
+    "head": "657d3e73e995821d8e5d43ff070d980a74eccdad",
+    "synced": "70f5be56f7ae162c024846b6c43c288a007d26da",
+    "repaired": null
+  },
+  "checks": [
+    {
+      "name": "install",
+      "command": "npm install --ignore-scripts --no-audit --no-fund",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.351,
+      "outputTail": "\nup to date in 301ms"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 0.662,
+      "outputTail": "\n> papaparse@5.7.2 lint\n> eslint --no-ignore papaparse.js Gruntfile.js .eslintrc.js 'tests/**/*.js'\n"
+    },
+    {
+      "name": "test",
+      "command": "npm run test-node",
+      "status": "pass",
+      "exitCode": 0,
+      "durationSec": 8.418,
+      "outputTail": "    \u001b[32m✔\u001b[39m Complete is called after aborting\n    \u001b[32m✔\u001b[39m Step functions can pause parsing\n    \u001b[32m✔\u001b[39m Step functions can resume parsing (506ms)\n    - Step functions can abort workers\n    - beforeFirstChunk manipulates only first chunk\n    - First chunk not modified if beforeFirstChunk returns nothing\n    \u001b[32m✔\u001b[39m Should correctly guess custom delimiter when passed delimiters to guess.\n    \u001b[32m✔\u001b[39m Should still correctly guess default delimiters when delimiters to guess are not given.\n    \u001b[32m✔\u001b[39m Data is correctly parsed with chunks and duplicated headers\n    - downloadTimeout aborts a slow remote request with a timeout error\n    - downloadTimeout does not interfere with a request that finishes in time\n    \u001b[32m✔\u001b[39m transformHeader is called exactly once per header when streaming in chunks\n\n  Browser Tests\n    - When parsing synchronously inside a web-worker not owned by PapaParse we should not invoke postMessage\n\n\n  271 passing (8s)\n  25 pending\n"
+    }
+  ],
+  "flaky": [],
+  "sonar": {
+    "status": "failed",
+    "analysedCommit": "70f5be56f7ae162c024846b6c43c288a007d26da"
+  },
+  "diagnosis": {
+    "cause": "pr-bug",
+    "summary": "Pull request 51 fixes an issue where an escaped quote at the end of the input (EOF) inside a quoted field was incorrectly treated as a valid closing quote rather than an unterminated field.",
+    "repairable": true,
+    "evidence": [
+      "looked at the list of changed files",
+      "looked at the diff of papaparse.js",
+      "looked at the diff of tests/test-cases.js",
+      "searched for \"MissingQuotes\": 11 matches",
+      "read papaparse.js 1470-1540"
+    ]
+  },
+  "repair": null,
+  "guard": [],
+  "review": null,
+  "lessonsUsed": 0
+}

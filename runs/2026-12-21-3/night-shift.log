@@ -1,0 +1,1201 @@
+2026-12-21T19:32:30+00:00 started queued=90
+2026-12-21T19:32:30+00:00 note="Tirion is real: repairs are made"
+2026-12-21T19:32:40+00:00 note="main 6f60626: checks pass"
+2026-12-21T19:32:42+00:00 pr=1 step=sync result=merged duration_sec=2
+2026-12-21T19:32:52+00:00 pr=1 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:32:58+00:00 pr=1 step=publish result=pushed repair_pr=96 duration_sec=6
+2026-12-21T19:33:26+00:00 heartbeat pending=89 in_progress=1 done=0 failed=0
+2026-12-21T19:33:32+00:00 pr=1 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T19:33:33+00:00 pr=1 step=repair result=not-needed duration_sec=0
+2026-12-21T19:33:33+00:00 pr=1 step=republish result=skipped duration_sec=0
+2026-12-21T19:33:33+00:00 pr=1 step=resonar result=skipped duration_sec=0
+2026-12-21T19:33:39+00:00 pr=1 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T19:33:40+00:00 pr=2 step=sync result=merged duration_sec=1
+2026-12-21T19:33:50+00:00 pr=2 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:33:56+00:00 pr=2 step=publish result=pushed repair_pr=97 duration_sec=6
+2026-12-21T19:34:26+00:00 heartbeat pending=88 in_progress=1 done=1 failed=0
+2026-12-21T19:34:29+00:00 pr=2 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T19:34:29+00:00 pr=2 step=repair result=not-needed duration_sec=0
+2026-12-21T19:34:29+00:00 pr=2 step=republish result=skipped duration_sec=0
+2026-12-21T19:34:29+00:00 pr=2 step=resonar result=skipped duration_sec=0
+2026-12-21T19:34:36+00:00 pr=2 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T19:34:37+00:00 pr=3 step=sync result=merged duration_sec=1
+2026-12-21T19:34:47+00:00 pr=3 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:34:52+00:00 pr=3 step=publish result=pushed repair_pr=98 duration_sec=5
+2026-12-21T19:35:25+00:00 pr=3 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:35:25+00:00 pr=3 step=repair result=not-needed duration_sec=0
+2026-12-21T19:35:25+00:00 pr=3 step=republish result=skipped duration_sec=0
+2026-12-21T19:35:25+00:00 pr=3 step=resonar result=skipped duration_sec=0
+2026-12-21T19:35:26+00:00 heartbeat pending=87 in_progress=1 done=2 failed=0
+2026-12-21T19:35:32+00:00 pr=3 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=7
+2026-12-21T19:35:33+00:00 pr=4 step=sync result=merged duration_sec=1
+2026-12-21T19:35:43+00:00 pr=4 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:35:48+00:00 pr=4 step=publish result=pushed repair_pr=99 duration_sec=5
+2026-12-21T19:36:21+00:00 pr=4 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:36:21+00:00 pr=4 step=repair result=not-needed duration_sec=0
+2026-12-21T19:36:21+00:00 pr=4 step=republish result=skipped duration_sec=0
+2026-12-21T19:36:21+00:00 pr=4 step=resonar result=skipped duration_sec=0
+2026-12-21T19:36:26+00:00 heartbeat pending=86 in_progress=1 done=3 failed=0
+2026-12-21T19:36:28+00:00 pr=4 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T19:36:29+00:00 pr=5 step=sync result=merged duration_sec=1
+2026-12-21T19:36:39+00:00 pr=5 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:36:44+00:00 pr=5 step=publish result=pushed repair_pr=100 duration_sec=5
+2026-12-21T19:37:17+00:00 pr=5 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:37:17+00:00 pr=5 step=repair result=not-needed duration_sec=0
+2026-12-21T19:37:17+00:00 pr=5 step=republish result=skipped duration_sec=0
+2026-12-21T19:37:17+00:00 pr=5 step=resonar result=skipped duration_sec=0
+2026-12-21T19:37:20+00:00 pr=5 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=3
+2026-12-21T19:37:22+00:00 pr=11 step=sync result=merged duration_sec=1
+2026-12-21T19:37:26+00:00 heartbeat pending=84 in_progress=1 done=5 failed=0
+2026-12-21T19:37:32+00:00 pr=11 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:37:37+00:00 pr=11 step=publish result=pushed repair_pr=101 duration_sec=5
+2026-12-21T19:38:10+00:00 pr=11 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:38:10+00:00 pr=11 step=repair result=not-needed duration_sec=0
+2026-12-21T19:38:10+00:00 pr=11 step=republish result=skipped duration_sec=0
+2026-12-21T19:38:10+00:00 pr=11 step=resonar result=skipped duration_sec=0
+2026-12-21T19:38:15+00:00 pr=11 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:38:16+00:00 pr=12 step=sync result=merged duration_sec=1
+2026-12-21T19:38:26+00:00 pr=12 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:38:26+00:00 heartbeat pending=83 in_progress=1 done=6 failed=0
+2026-12-21T19:38:31+00:00 pr=12 step=publish result=pushed repair_pr=102 duration_sec=5
+2026-12-21T19:39:04+00:00 pr=12 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:39:04+00:00 pr=12 step=repair result=not-needed duration_sec=0
+2026-12-21T19:39:04+00:00 pr=12 step=republish result=skipped duration_sec=0
+2026-12-21T19:39:05+00:00 pr=12 step=resonar result=skipped duration_sec=0
+2026-12-21T19:39:09+00:00 pr=12 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:39:10+00:00 pr=13 step=sync result=merged duration_sec=1
+2026-12-21T19:39:20+00:00 pr=13 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:39:26+00:00 pr=13 step=publish result=pushed repair_pr=103 duration_sec=5
+2026-12-21T19:39:26+00:00 heartbeat pending=82 in_progress=1 done=7 failed=0
+2026-12-21T19:39:59+00:00 pr=13 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:39:59+00:00 pr=13 step=repair result=not-needed duration_sec=0
+2026-12-21T19:39:59+00:00 pr=13 step=republish result=skipped duration_sec=0
+2026-12-21T19:39:59+00:00 pr=13 step=resonar result=skipped duration_sec=0
+2026-12-21T19:40:04+00:00 pr=13 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:40:05+00:00 pr=14 step=sync result=merged duration_sec=1
+2026-12-21T19:40:14+00:00 pr=14 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:40:19+00:00 pr=14 step=publish result=pushed repair_pr=104 duration_sec=5
+2026-12-21T19:40:26+00:00 heartbeat pending=81 in_progress=1 done=8 failed=0
+2026-12-21T19:40:53+00:00 pr=14 step=sonar result=passed issues=1 duration_sec=34
+2026-12-21T19:40:53+00:00 pr=14 step=repair result=not-needed duration_sec=0
+2026-12-21T19:40:53+00:00 pr=14 step=republish result=skipped duration_sec=0
+2026-12-21T19:40:53+00:00 pr=14 step=resonar result=skipped duration_sec=0
+2026-12-21T19:40:58+00:00 pr=14 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:41:00+00:00 pr=15 step=sync result=merged duration_sec=1
+2026-12-21T19:41:09+00:00 pr=15 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:41:15+00:00 pr=15 step=publish result=pushed repair_pr=105 duration_sec=5
+2026-12-21T19:41:26+00:00 heartbeat pending=80 in_progress=1 done=9 failed=0
+2026-12-21T19:41:48+00:00 pr=15 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:41:48+00:00 pr=15 step=repair result=not-needed duration_sec=0
+2026-12-21T19:41:48+00:00 pr=15 step=republish result=skipped duration_sec=0
+2026-12-21T19:41:48+00:00 pr=15 step=resonar result=skipped duration_sec=0
+2026-12-21T19:41:53+00:00 pr=15 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:41:56+00:00 note="budget: 1 of 1500 model calls used"
+2026-12-21T19:41:57+00:00 pr=16 step=sync result=merged duration_sec=1
+2026-12-21T19:42:07+00:00 pr=16 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:42:12+00:00 pr=16 step=publish result=pushed repair_pr=106 duration_sec=5
+2026-12-21T19:42:26+00:00 heartbeat pending=79 in_progress=1 done=10 failed=0
+2026-12-21T19:43:01+00:00 pr=16 step=sonar result=passed issues=0 duration_sec=49
+2026-12-21T19:43:01+00:00 pr=16 step=repair result=not-needed duration_sec=0
+2026-12-21T19:43:01+00:00 pr=16 step=republish result=skipped duration_sec=0
+2026-12-21T19:43:01+00:00 pr=16 step=resonar result=skipped duration_sec=0
+2026-12-21T19:43:06+00:00 pr=16 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:43:08+00:00 pr=17 step=sync result=merged duration_sec=1
+2026-12-21T19:43:17+00:00 pr=17 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:43:22+00:00 pr=17 step=publish result=pushed repair_pr=107 duration_sec=5
+2026-12-21T19:43:26+00:00 heartbeat pending=78 in_progress=1 done=11 failed=0
+2026-12-21T19:43:57+00:00 pr=17 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T19:43:57+00:00 pr=17 step=repair result=not-needed duration_sec=0
+2026-12-21T19:43:57+00:00 pr=17 step=republish result=skipped duration_sec=0
+2026-12-21T19:43:57+00:00 pr=17 step=resonar result=skipped duration_sec=0
+2026-12-21T19:44:02+00:00 pr=17 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:44:03+00:00 pr=18 step=sync result=merged duration_sec=1
+2026-12-21T19:44:13+00:00 pr=18 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:44:18+00:00 pr=18 step=publish result=pushed repair_pr=108 duration_sec=5
+2026-12-21T19:44:26+00:00 heartbeat pending=77 in_progress=1 done=12 failed=0
+2026-12-21T19:44:51+00:00 pr=18 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:44:51+00:00 pr=18 step=repair result=not-needed duration_sec=0
+2026-12-21T19:44:51+00:00 pr=18 step=republish result=skipped duration_sec=0
+2026-12-21T19:44:51+00:00 pr=18 step=resonar result=skipped duration_sec=0
+2026-12-21T19:44:56+00:00 pr=18 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:44:58+00:00 pr=19 step=sync result=merged duration_sec=1
+2026-12-21T19:45:08+00:00 pr=19 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:45:12+00:00 pr=19 step=publish result=pushed repair_pr=109 duration_sec=5
+2026-12-21T19:45:26+00:00 heartbeat pending=76 in_progress=1 done=13 failed=0
+2026-12-21T19:45:46+00:00 pr=19 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T19:45:47+00:00 pr=19 step=repair result=not-needed duration_sec=0
+2026-12-21T19:45:47+00:00 pr=19 step=republish result=skipped duration_sec=0
+2026-12-21T19:45:47+00:00 pr=19 step=resonar result=skipped duration_sec=0
+2026-12-21T19:45:52+00:00 pr=19 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:45:53+00:00 pr=20 step=sync result=merged duration_sec=1
+2026-12-21T19:46:04+00:00 pr=20 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:46:08+00:00 pr=20 step=publish result=pushed repair_pr=110 duration_sec=5
+2026-12-21T19:46:26+00:00 heartbeat pending=75 in_progress=1 done=14 failed=0
+2026-12-21T19:46:58+00:00 pr=20 step=sonar result=passed issues=0 duration_sec=50
+2026-12-21T19:46:58+00:00 pr=20 step=repair result=not-needed duration_sec=0
+2026-12-21T19:46:58+00:00 pr=20 step=republish result=skipped duration_sec=0
+2026-12-21T19:46:58+00:00 pr=20 step=resonar result=skipped duration_sec=0
+2026-12-21T19:47:04+00:00 pr=20 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:47:05+00:00 pr=21 step=sync result=merged duration_sec=1
+2026-12-21T19:47:15+00:00 pr=21 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:47:20+00:00 pr=21 step=publish result=pushed repair_pr=111 duration_sec=5
+2026-12-21T19:47:26+00:00 heartbeat pending=74 in_progress=1 done=15 failed=0
+2026-12-21T19:48:10+00:00 pr=21 step=sonar result=passed issues=0 duration_sec=50
+2026-12-21T19:48:10+00:00 pr=21 step=repair result=not-needed duration_sec=0
+2026-12-21T19:48:10+00:00 pr=21 step=republish result=skipped duration_sec=0
+2026-12-21T19:48:10+00:00 pr=21 step=resonar result=skipped duration_sec=0
+2026-12-21T19:48:15+00:00 pr=21 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:48:16+00:00 pr=22 step=sync result=merged duration_sec=1
+2026-12-21T19:48:26+00:00 pr=22 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:48:26+00:00 heartbeat pending=73 in_progress=1 done=16 failed=0
+2026-12-21T19:48:31+00:00 pr=22 step=publish result=pushed repair_pr=112 duration_sec=5
+2026-12-21T19:49:06+00:00 pr=22 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T19:49:06+00:00 pr=22 step=repair result=not-needed duration_sec=0
+2026-12-21T19:49:06+00:00 pr=22 step=republish result=skipped duration_sec=0
+2026-12-21T19:49:06+00:00 pr=22 step=resonar result=skipped duration_sec=0
+2026-12-21T19:49:12+00:00 pr=22 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T19:49:13+00:00 pr=23 step=budget tirion_runs=1 limit=40 last_hour=1 hour_limit=20
+2026-12-21T19:49:13+00:00 pr=23 step=tirion mode=real result=failed duration_sec=0 summary="spawn tirion ENOENT"
+2026-12-21T19:49:13+00:00 pr=23 step=sync result=unresolved duration_sec=1
+2026-12-21T19:49:13+00:00 pr=23 step=check result=skipped duration_sec=0
+2026-12-21T19:49:13+00:00 pr=23 step=publish result=skipped duration_sec=0
+2026-12-21T19:49:13+00:00 pr=23 step=sonar result=skipped duration_sec=0
+2026-12-21T19:49:13+00:00 pr=23 step=repair result=not-needed duration_sec=0
+2026-12-21T19:49:13+00:00 pr=23 step=republish result=skipped duration_sec=0
+2026-12-21T19:49:13+00:00 pr=23 step=resonar result=skipped duration_sec=0
+2026-12-21T19:49:19+00:00 pr=23 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=5
+2026-12-21T19:49:20+00:00 pr=24 step=sync result=merged duration_sec=1
+2026-12-21T19:49:26+00:00 heartbeat pending=71 in_progress=1 done=18 failed=0
+2026-12-21T19:49:30+00:00 pr=24 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:49:35+00:00 pr=24 step=publish result=pushed repair_pr=113 duration_sec=5
+2026-12-21T19:50:16+00:00 resumed skipped=18 resuming_pr=24 resuming_step=sonar
+2026-12-21T19:50:16+00:00 note="Tirion is real: repairs are made"
+2026-12-21T19:50:16+00:00 note="main 6f60626: checks pass, from before the restart"
+2026-12-21T19:50:18+00:00 pr=24 step=sonar result=passed issues=0 duration_sec=2
+2026-12-21T19:50:18+00:00 pr=24 step=repair result=not-needed duration_sec=0
+2026-12-21T19:50:18+00:00 pr=24 step=republish result=skipped duration_sec=0
+2026-12-21T19:50:18+00:00 pr=24 step=resonar result=skipped duration_sec=0
+2026-12-21T19:50:23+00:00 pr=24 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:50:25+00:00 pr=25 step=sync result=merged duration_sec=1
+2026-12-21T19:50:35+00:00 pr=25 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:50:40+00:00 pr=25 step=publish result=pushed repair_pr=114 duration_sec=5
+2026-12-21T19:51:12+00:00 heartbeat pending=70 in_progress=1 done=19 failed=0
+2026-12-21T19:51:14+00:00 pr=25 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:51:14+00:00 pr=25 step=repair result=not-needed duration_sec=0
+2026-12-21T19:51:14+00:00 pr=25 step=republish result=skipped duration_sec=0
+2026-12-21T19:51:14+00:00 pr=25 step=resonar result=skipped duration_sec=0
+2026-12-21T19:51:20+00:00 pr=25 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T19:51:22+00:00 pr=26 step=sync result=merged duration_sec=2
+2026-12-21T19:51:32+00:00 pr=26 step=check result=pass install=pass lint=pass test=pass duration_sec=10
+2026-12-21T19:51:38+00:00 pr=26 step=publish result=pushed repair_pr=115 duration_sec=5
+2026-12-21T19:52:12+00:00 pr=26 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T19:52:12+00:00 pr=26 step=repair result=not-needed duration_sec=0
+2026-12-21T19:52:12+00:00 pr=26 step=republish result=skipped duration_sec=0
+2026-12-21T19:52:12+00:00 pr=26 step=resonar result=skipped duration_sec=0
+2026-12-21T19:52:12+00:00 heartbeat pending=69 in_progress=1 done=20 failed=0
+2026-12-21T19:52:17+00:00 pr=26 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:52:19+00:00 pr=27 step=sync result=merged duration_sec=1
+2026-12-21T19:52:30+00:00 pr=27 step=check result=pass install=pass lint=pass test=pass duration_sec=11
+2026-12-21T19:52:35+00:00 pr=27 step=publish result=pushed repair_pr=116 duration_sec=5
+2026-12-21T19:53:12+00:00 heartbeat pending=68 in_progress=1 done=21 failed=0
+2026-12-21T19:53:16+00:00 pr=27 step=sonar result=passed issues=0 duration_sec=40
+2026-12-21T19:53:16+00:00 pr=27 step=repair result=not-needed duration_sec=0
+2026-12-21T19:53:16+00:00 pr=27 step=republish result=skipped duration_sec=0
+2026-12-21T19:53:16+00:00 pr=27 step=resonar result=skipped duration_sec=0
+2026-12-21T19:53:22+00:00 pr=27 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T19:53:23+00:00 pr=28 step=sync result=merged duration_sec=1
+2026-12-21T19:53:34+00:00 pr=28 step=check result=pass install=pass lint=pass test=pass duration_sec=11
+2026-12-21T19:53:40+00:00 pr=28 step=publish result=pushed repair_pr=117 duration_sec=5
+2026-12-21T19:54:12+00:00 heartbeat pending=67 in_progress=1 done=22 failed=0
+2026-12-21T19:54:13+00:00 pr=28 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T19:54:13+00:00 pr=28 step=repair result=not-needed duration_sec=0
+2026-12-21T19:54:13+00:00 pr=28 step=republish result=skipped duration_sec=0
+2026-12-21T19:54:13+00:00 pr=28 step=resonar result=skipped duration_sec=0
+2026-12-21T19:54:18+00:00 pr=28 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:54:20+00:00 pr=29 step=sync result=merged duration_sec=1
+2026-12-21T19:54:32+00:00 pr=29 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T19:54:38+00:00 pr=29 step=publish result=pushed repair_pr=118 duration_sec=7
+2026-12-21T19:55:12+00:00 heartbeat pending=66 in_progress=1 done=23 failed=0
+2026-12-21T19:55:12+00:00 pr=29 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T19:55:12+00:00 pr=29 step=repair result=not-needed duration_sec=0
+2026-12-21T19:55:12+00:00 pr=29 step=republish result=skipped duration_sec=0
+2026-12-21T19:55:12+00:00 pr=29 step=resonar result=skipped duration_sec=0
+2026-12-21T19:55:18+00:00 pr=29 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:55:19+00:00 pr=30 step=sync result=merged duration_sec=1
+2026-12-21T19:55:31+00:00 pr=30 step=check result=fail install=pass lint=fail test=pass duration_sec=12
+2026-12-21T19:55:36+00:00 pr=30 step=publish result=pushed repair_pr=119 duration_sec=5
+2026-12-21T19:56:12+00:00 heartbeat pending=65 in_progress=1 done=24 failed=0
+2026-12-21T19:56:16+00:00 pr=30 step=sonar result=passed issues=0 duration_sec=39
+2026-12-21T19:56:26+00:00 note="budget: 4 of 1500 model calls used"
+2026-12-21T19:56:26+00:00 pr=30 step=handoff from=diagnoser to=fixer reason="pr-bug: ESLint lint check fails due to multiline ternary formatting in papaparse.js."
+2026-12-21T19:56:26+00:00 pr=30 step=budget tirion_runs=2 limit=40 last_hour=2 hour_limit=20
+2026-12-21T19:57:12+00:00 pr=30 step=tirion mode=real result=failed duration_sec=46 summary="Lint now passes. `npm test` failed on `listen EPERM` for port 8071, which looks like the sandbox refusing sockets rather than a code problem. I'll rerun the test alone with network access. The Node test suite passes (273 passing). The headless Chrome step still fails on the same socket refusal, so "
+2026-12-21T19:57:12+00:00 heartbeat pending=65 in_progress=1 done=24 failed=0
+2026-12-21T19:57:27+00:00 note="budget: 6 of 1500 model calls used"
+2026-12-21T19:57:27+00:00 pr=30 step=repair result=repaired cause=pr-bug approved=true reason="all checks pass after 1 attempt" duration_sec=71
+2026-12-21T19:57:32+00:00 pr=30 step=republish result=pushed repair_pr=119 duration_sec=5
+2026-12-21T19:58:05+00:00 pr=30 step=resonar result=passed issues=0 duration_sec=34
+2026-12-21T19:58:12+00:00 pr=30 step=lesson-stored lesson="lint (: error Expected newline between consequent and alternate of ternary expression multiline-ternary): Cause: pr-bug. Fixed: The change correctly reformats a multiline ternary expression in papaparse.js to satisfy the ESLint lint check without altering any logic."
+2026-12-21T19:58:12+00:00 pr=30 step=verdict result=repaired reason="nothing blocks it after the crew's repair" duration_sec=6
+2026-12-21T19:58:12+00:00 heartbeat pending=65 in_progress=1 done=24 failed=0
+2026-12-21T19:58:13+00:00 pr=31 step=sync result=merged duration_sec=1
+2026-12-21T19:58:25+00:00 pr=31 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T19:58:31+00:00 pr=31 step=publish result=pushed repair_pr=120 duration_sec=6
+2026-12-21T19:59:05+00:00 pr=31 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T19:59:05+00:00 pr=31 step=repair result=not-needed duration_sec=0
+2026-12-21T19:59:06+00:00 pr=31 step=republish result=skipped duration_sec=0
+2026-12-21T19:59:06+00:00 pr=31 step=resonar result=skipped duration_sec=0
+2026-12-21T19:59:11+00:00 pr=31 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T19:59:12+00:00 heartbeat pending=63 in_progress=1 done=26 failed=0
+2026-12-21T19:59:12+00:00 pr=32 step=sync result=merged duration_sec=1
+2026-12-21T19:59:24+00:00 pr=32 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T19:59:30+00:00 pr=32 step=publish result=pushed repair_pr=121 duration_sec=6
+2026-12-21T20:00:05+00:00 pr=32 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:00:05+00:00 pr=32 step=repair result=not-needed duration_sec=0
+2026-12-21T20:00:05+00:00 pr=32 step=republish result=skipped duration_sec=0
+2026-12-21T20:00:05+00:00 pr=32 step=resonar result=skipped duration_sec=0
+2026-12-21T20:00:10+00:00 pr=32 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:00:12+00:00 heartbeat pending=62 in_progress=1 done=27 failed=0
+2026-12-21T20:00:12+00:00 pr=33 step=budget tirion_runs=3 limit=40 last_hour=3 hour_limit=20
+2026-12-21T20:00:43+00:00 pr=33 step=tirion mode=real result=succeeded duration_sec=31 summary="I resolved the one conflict in `papaparse.js`; no conflict markers remain. `npm run lint` and `npm run test-node` both passed (269 passing, 26 pending). The resolved lines, in `this.parse`, keep both changes: ```js processResults(rowCursors); return _paused ? { meta: { paused: true, cursor: _resul"
+2026-12-21T20:00:44+00:00 pr=33 step=sync result=resolved duration_sec=34
+2026-12-21T20:00:56+00:00 pr=33 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:01:02+00:00 pr=33 step=publish result=pushed repair_pr=122 duration_sec=6
+2026-12-21T20:01:12+00:00 heartbeat pending=62 in_progress=1 done=27 failed=0
+2026-12-21T20:01:35+00:00 pr=33 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T20:01:35+00:00 pr=33 step=repair result=not-needed duration_sec=0
+2026-12-21T20:01:36+00:00 pr=33 step=republish result=skipped duration_sec=0
+2026-12-21T20:01:36+00:00 pr=33 step=resonar result=skipped duration_sec=0
+2026-12-21T20:01:42+00:00 pr=33 step=verdict result=repaired reason="nothing blocks it after the crew's repair" duration_sec=6
+2026-12-21T20:01:44+00:00 note="budget: 7 of 1500 model calls used"
+2026-12-21T20:01:46+00:00 pr=34 step=sync result=merged duration_sec=1
+2026-12-21T20:01:57+00:00 pr=34 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:02:03+00:00 pr=34 step=publish result=pushed repair_pr=123 duration_sec=5
+2026-12-21T20:02:12+00:00 heartbeat pending=61 in_progress=1 done=28 failed=0
+2026-12-21T20:02:37+00:00 pr=34 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:02:37+00:00 pr=34 step=repair result=not-needed duration_sec=0
+2026-12-21T20:02:37+00:00 pr=34 step=republish result=skipped duration_sec=0
+2026-12-21T20:02:37+00:00 pr=34 step=resonar result=skipped duration_sec=0
+2026-12-21T20:02:43+00:00 pr=34 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:02:44+00:00 pr=35 step=sync result=merged duration_sec=1
+2026-12-21T20:02:56+00:00 pr=35 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:03:01+00:00 pr=35 step=publish result=pushed repair_pr=124 duration_sec=6
+2026-12-21T20:03:12+00:00 heartbeat pending=60 in_progress=1 done=29 failed=0
+2026-12-21T20:03:41+00:00 pr=35 step=sonar result=passed issues=0 duration_sec=40
+2026-12-21T20:03:41+00:00 pr=35 step=repair result=not-needed duration_sec=0
+2026-12-21T20:03:41+00:00 pr=35 step=republish result=skipped duration_sec=0
+2026-12-21T20:03:41+00:00 pr=35 step=resonar result=skipped duration_sec=0
+2026-12-21T20:03:47+00:00 pr=35 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:03:48+00:00 pr=36 step=budget tirion_runs=4 limit=40 last_hour=4 hour_limit=20
+2026-12-21T20:04:12+00:00 heartbeat pending=59 in_progress=1 done=30 failed=0
+2026-12-21T20:04:15+00:00 pr=36 step=tirion mode=real result=succeeded duration_sec=27 summary="I resolved the one conflict in `tests/test-cases.js` by keeping both new test blocks, one after the other: `Custom CSV chunk boundaries` from this branch and `Pause and resume cursors` from main. Git had merged their closing braces into one shared set, so I gave each block its own. No conflict mark"
+2026-12-21T20:04:16+00:00 pr=36 step=sync result=resolved duration_sec=29
+2026-12-21T20:04:27+00:00 pr=36 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:04:33+00:00 pr=36 step=publish result=pushed repair_pr=125 duration_sec=5
+2026-12-21T20:05:07+00:00 pr=36 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:05:07+00:00 pr=36 step=repair result=not-needed duration_sec=0
+2026-12-21T20:05:07+00:00 pr=36 step=republish result=skipped duration_sec=0
+2026-12-21T20:05:07+00:00 pr=36 step=resonar result=skipped duration_sec=0
+2026-12-21T20:05:12+00:00 heartbeat pending=59 in_progress=1 done=30 failed=0
+2026-12-21T20:05:13+00:00 pr=36 step=verdict result=repaired reason="nothing blocks it after the crew's repair" duration_sec=6
+2026-12-21T20:05:14+00:00 pr=37 step=sync result=merged duration_sec=1
+2026-12-21T20:05:26+00:00 pr=37 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:05:31+00:00 pr=37 step=publish result=pushed repair_pr=126 duration_sec=6
+2026-12-21T20:06:06+00:00 pr=37 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:06:06+00:00 pr=37 step=repair result=not-needed duration_sec=0
+2026-12-21T20:06:06+00:00 pr=37 step=republish result=skipped duration_sec=0
+2026-12-21T20:06:06+00:00 pr=37 step=resonar result=skipped duration_sec=0
+2026-12-21T20:06:11+00:00 pr=37 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:06:12+00:00 heartbeat pending=57 in_progress=1 done=32 failed=0
+2026-12-21T20:06:13+00:00 pr=38 step=budget tirion_runs=5 limit=40 last_hour=5 hour_limit=20
+2026-12-21T20:06:22+00:00 pr=38 step=tirion mode=real result=failed duration_sec=9 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:06:22+00:00 pr=38 step=sync result=unresolved duration_sec=10
+2026-12-21T20:06:22+00:00 pr=38 step=check result=skipped duration_sec=0
+2026-12-21T20:06:22+00:00 pr=38 step=publish result=skipped duration_sec=0
+2026-12-21T20:06:22+00:00 pr=38 step=sonar result=skipped duration_sec=0
+2026-12-21T20:06:22+00:00 pr=38 step=repair result=not-needed duration_sec=0
+2026-12-21T20:06:22+00:00 pr=38 step=republish result=skipped duration_sec=0
+2026-12-21T20:06:22+00:00 pr=38 step=resonar result=skipped duration_sec=0
+2026-12-21T20:06:28+00:00 pr=38 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=5
+2026-12-21T20:06:29+00:00 pr=39 step=sync result=merged duration_sec=1
+2026-12-21T20:06:41+00:00 pr=39 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:06:47+00:00 pr=39 step=publish result=pushed repair_pr=127 duration_sec=6
+2026-12-21T20:07:12+00:00 heartbeat pending=56 in_progress=1 done=33 failed=0
+2026-12-21T20:07:21+00:00 pr=39 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:07:21+00:00 pr=39 step=repair result=not-needed duration_sec=0
+2026-12-21T20:07:21+00:00 pr=39 step=republish result=skipped duration_sec=0
+2026-12-21T20:07:21+00:00 pr=39 step=resonar result=skipped duration_sec=0
+2026-12-21T20:07:27+00:00 pr=39 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:07:28+00:00 pr=40 step=sync result=merged duration_sec=1
+2026-12-21T20:07:40+00:00 pr=40 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:07:46+00:00 pr=40 step=publish result=pushed repair_pr=128 duration_sec=6
+2026-12-21T20:08:12+00:00 heartbeat pending=55 in_progress=1 done=34 failed=0
+2026-12-21T20:08:20+00:00 pr=40 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:08:20+00:00 pr=40 step=repair result=not-needed duration_sec=0
+2026-12-21T20:08:20+00:00 pr=40 step=republish result=skipped duration_sec=0
+2026-12-21T20:08:20+00:00 pr=40 step=resonar result=skipped duration_sec=0
+2026-12-21T20:08:26+00:00 pr=40 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:08:28+00:00 pr=41 step=sync result=merged duration_sec=1
+2026-12-21T20:08:39+00:00 pr=41 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:08:45+00:00 pr=41 step=publish result=pushed repair_pr=129 duration_sec=5
+2026-12-21T20:09:12+00:00 heartbeat pending=54 in_progress=1 done=35 failed=0
+2026-12-21T20:09:19+00:00 pr=41 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:09:19+00:00 pr=41 step=repair result=not-needed duration_sec=0
+2026-12-21T20:09:20+00:00 pr=41 step=republish result=skipped duration_sec=0
+2026-12-21T20:09:20+00:00 pr=41 step=resonar result=skipped duration_sec=0
+2026-12-21T20:09:26+00:00 pr=41 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:09:27+00:00 pr=42 step=sync result=merged duration_sec=1
+2026-12-21T20:09:39+00:00 pr=42 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:09:45+00:00 pr=42 step=publish result=pushed repair_pr=130 duration_sec=6
+2026-12-21T20:10:12+00:00 heartbeat pending=53 in_progress=1 done=36 failed=0
+2026-12-21T20:10:35+00:00 pr=42 step=sonar result=passed issues=0 duration_sec=49
+2026-12-21T20:10:35+00:00 pr=42 step=repair result=not-needed duration_sec=0
+2026-12-21T20:10:35+00:00 pr=42 step=republish result=skipped duration_sec=0
+2026-12-21T20:10:35+00:00 pr=42 step=resonar result=skipped duration_sec=0
+2026-12-21T20:10:41+00:00 pr=42 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:10:42+00:00 pr=43 step=sync result=merged duration_sec=1
+2026-12-21T20:10:54+00:00 pr=43 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:11:00+00:00 pr=43 step=publish result=pushed repair_pr=131 duration_sec=6
+2026-12-21T20:11:12+00:00 heartbeat pending=52 in_progress=1 done=37 failed=0
+2026-12-21T20:11:33+00:00 pr=43 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T20:11:33+00:00 pr=43 step=repair result=not-needed duration_sec=0
+2026-12-21T20:11:33+00:00 pr=43 step=republish result=skipped duration_sec=0
+2026-12-21T20:11:33+00:00 pr=43 step=resonar result=skipped duration_sec=0
+2026-12-21T20:11:40+00:00 pr=43 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:11:43+00:00 note="budget: 8 of 1500 model calls used"
+2026-12-21T20:11:44+00:00 pr=44 step=sync result=merged duration_sec=1
+2026-12-21T20:11:56+00:00 pr=44 step=check result=pass install=pass lint=pass test=pass duration_sec=11
+2026-12-21T20:12:01+00:00 pr=44 step=publish result=pushed repair_pr=132 duration_sec=6
+2026-12-21T20:12:12+00:00 heartbeat pending=51 in_progress=1 done=38 failed=0
+2026-12-21T20:12:36+00:00 pr=44 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:12:36+00:00 pr=44 step=repair result=not-needed duration_sec=0
+2026-12-21T20:12:36+00:00 pr=44 step=republish result=skipped duration_sec=0
+2026-12-21T20:12:36+00:00 pr=44 step=resonar result=skipped duration_sec=0
+2026-12-21T20:12:42+00:00 pr=44 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:12:43+00:00 pr=45 step=sync result=merged duration_sec=1
+2026-12-21T20:12:55+00:00 pr=45 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:13:00+00:00 pr=45 step=publish result=pushed repair_pr=133 duration_sec=5
+2026-12-21T20:13:12+00:00 heartbeat pending=50 in_progress=1 done=39 failed=0
+2026-12-21T20:13:35+00:00 pr=45 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:13:35+00:00 pr=45 step=repair result=not-needed duration_sec=0
+2026-12-21T20:13:35+00:00 pr=45 step=republish result=skipped duration_sec=0
+2026-12-21T20:13:35+00:00 pr=45 step=resonar result=skipped duration_sec=0
+2026-12-21T20:13:41+00:00 pr=45 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:13:42+00:00 pr=46 step=sync result=merged duration_sec=1
+2026-12-21T20:13:54+00:00 pr=46 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:13:59+00:00 pr=46 step=publish result=pushed repair_pr=134 duration_sec=6
+2026-12-21T20:14:12+00:00 heartbeat pending=49 in_progress=1 done=40 failed=0
+2026-12-21T20:14:40+00:00 pr=46 step=sonar result=passed issues=0 duration_sec=41
+2026-12-21T20:14:40+00:00 pr=46 step=repair result=not-needed duration_sec=0
+2026-12-21T20:14:41+00:00 pr=46 step=republish result=skipped duration_sec=0
+2026-12-21T20:14:41+00:00 pr=46 step=resonar result=skipped duration_sec=0
+2026-12-21T20:14:48+00:00 pr=46 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=7
+2026-12-21T20:14:49+00:00 pr=47 step=sync result=merged duration_sec=1
+2026-12-21T20:15:01+00:00 pr=47 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:15:07+00:00 pr=47 step=publish result=pushed repair_pr=135 duration_sec=6
+2026-12-21T20:15:12+00:00 heartbeat pending=48 in_progress=1 done=41 failed=0
+2026-12-21T20:15:57+00:00 pr=47 step=sonar result=passed issues=0 duration_sec=50
+2026-12-21T20:15:57+00:00 pr=47 step=repair result=not-needed duration_sec=0
+2026-12-21T20:15:57+00:00 pr=47 step=republish result=skipped duration_sec=0
+2026-12-21T20:15:57+00:00 pr=47 step=resonar result=skipped duration_sec=0
+2026-12-21T20:16:04+00:00 pr=47 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=7
+2026-12-21T20:16:06+00:00 pr=48 step=sync result=merged duration_sec=1
+2026-12-21T20:16:12+00:00 heartbeat pending=47 in_progress=1 done=42 failed=0
+2026-12-21T20:16:18+00:00 pr=48 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:16:24+00:00 pr=48 step=publish result=pushed repair_pr=136 duration_sec=6
+2026-12-21T20:16:58+00:00 pr=48 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:16:58+00:00 pr=48 step=repair result=not-needed duration_sec=0
+2026-12-21T20:16:58+00:00 pr=48 step=republish result=skipped duration_sec=0
+2026-12-21T20:16:58+00:00 pr=48 step=resonar result=skipped duration_sec=0
+2026-12-21T20:17:05+00:00 pr=48 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:17:06+00:00 pr=49 step=sync result=merged duration_sec=1
+2026-12-21T20:17:12+00:00 heartbeat pending=46 in_progress=1 done=43 failed=0
+2026-12-21T20:17:18+00:00 pr=49 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:17:25+00:00 pr=49 step=publish result=pushed repair_pr=137 duration_sec=6
+2026-12-21T20:17:58+00:00 pr=49 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:17:58+00:00 pr=49 step=repair result=not-needed duration_sec=0
+2026-12-21T20:17:58+00:00 pr=49 step=republish result=skipped duration_sec=0
+2026-12-21T20:17:58+00:00 pr=49 step=resonar result=skipped duration_sec=0
+2026-12-21T20:18:05+00:00 pr=49 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:18:07+00:00 pr=50 step=sync result=merged duration_sec=2
+2026-12-21T20:18:12+00:00 heartbeat pending=45 in_progress=1 done=44 failed=0
+2026-12-21T20:18:19+00:00 pr=50 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:18:24+00:00 pr=50 step=publish result=pushed repair_pr=138 duration_sec=6
+2026-12-21T20:18:59+00:00 pr=50 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:18:59+00:00 pr=50 step=repair result=not-needed duration_sec=0
+2026-12-21T20:18:59+00:00 pr=50 step=republish result=skipped duration_sec=0
+2026-12-21T20:18:59+00:00 pr=50 step=resonar result=skipped duration_sec=0
+2026-12-21T20:19:05+00:00 pr=50 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:19:07+00:00 pr=51 step=sync result=merged duration_sec=2
+2026-12-21T20:19:12+00:00 heartbeat pending=44 in_progress=1 done=45 failed=0
+2026-12-21T20:19:19+00:00 pr=51 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:19:26+00:00 pr=51 step=publish result=pushed repair_pr=139 duration_sec=7
+2026-12-21T20:20:00+00:00 pr=51 step=sonar result=failed issues=0 duration_sec=34
+2026-12-21T20:20:12+00:00 heartbeat pending=44 in_progress=1 done=45 failed=0
+2026-12-21T20:20:21+00:00 note="budget: 14 of 1500 model calls used"
+2026-12-21T20:20:21+00:00 pr=51 step=handoff from=diagnoser to=fixer reason="pr-bug: Pull request 51 adds support for reporting unterminated quoted fields ending in an escaped quote at EOF, along with corresponding test cases."
+2026-12-21T20:20:21+00:00 pr=51 step=repair result=not-repaired cause=pr-bug reason="SonarQube names no issue that could be repaired" duration_sec=21
+2026-12-21T20:20:21+00:00 pr=51 step=republish result=skipped duration_sec=0
+2026-12-21T20:20:21+00:00 pr=51 step=resonar result=skipped duration_sec=0
+2026-12-21T20:20:27+00:00 pr=51 step=verdict result=needs-human reason="SonarQube names no issue that could be repaired; the SonarQube gate failed: new_duplicated_lines_density is 5.4 (threshold 3)" duration_sec=6
+2026-12-21T20:20:29+00:00 pr=52 step=sync result=merged duration_sec=2
+2026-12-21T20:20:41+00:00 pr=52 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:20:47+00:00 pr=52 step=publish result=pushed repair_pr=140 duration_sec=6
+2026-12-21T20:21:12+00:00 heartbeat pending=43 in_progress=1 done=46 failed=0
+2026-12-21T20:21:28+00:00 pr=52 step=sonar result=passed issues=0 duration_sec=41
+2026-12-21T20:21:28+00:00 pr=52 step=repair result=not-needed duration_sec=0
+2026-12-21T20:21:28+00:00 pr=52 step=republish result=skipped duration_sec=0
+2026-12-21T20:21:28+00:00 pr=52 step=resonar result=skipped duration_sec=0
+2026-12-21T20:21:35+00:00 pr=52 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=7
+2026-12-21T20:21:37+00:00 pr=53 step=budget tirion_runs=6 limit=40 last_hour=6 hour_limit=20
+2026-12-21T20:21:50+00:00 pr=53 step=tirion mode=real result=failed duration_sec=13 summary="`papaparse.min.js` is generated from `papaparse.js`, so I'll rebuild it, first checking that each committed minified file matches a build of its own source."
+2026-12-21T20:21:50+00:00 pr=53 step=sync result=unresolved duration_sec=15
+2026-12-21T20:21:50+00:00 pr=53 step=check result=skipped duration_sec=0
+2026-12-21T20:21:50+00:00 pr=53 step=publish result=skipped duration_sec=0
+2026-12-21T20:21:50+00:00 pr=53 step=sonar result=skipped duration_sec=0
+2026-12-21T20:21:50+00:00 pr=53 step=repair result=not-needed duration_sec=0
+2026-12-21T20:21:50+00:00 pr=53 step=republish result=skipped duration_sec=0
+2026-12-21T20:21:50+00:00 pr=53 step=resonar result=skipped duration_sec=0
+2026-12-21T20:21:56+00:00 pr=53 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=5
+2026-12-21T20:21:58+00:00 note="budget: 15 of 1500 model calls used"
+2026-12-21T20:21:59+00:00 pr=54 step=sync result=merged duration_sec=1
+2026-12-21T20:22:11+00:00 pr=54 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:22:12+00:00 heartbeat pending=41 in_progress=1 done=48 failed=0
+2026-12-21T20:22:16+00:00 pr=54 step=publish result=pushed repair_pr=141 duration_sec=5
+2026-12-21T20:22:50+00:00 pr=54 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:22:50+00:00 pr=54 step=repair result=not-needed duration_sec=0
+2026-12-21T20:22:50+00:00 pr=54 step=republish result=skipped duration_sec=0
+2026-12-21T20:22:50+00:00 pr=54 step=resonar result=skipped duration_sec=0
+2026-12-21T20:22:56+00:00 pr=54 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:22:57+00:00 pr=55 step=budget tirion_runs=7 limit=40 last_hour=7 hour_limit=20
+2026-12-21T20:23:12+00:00 heartbeat pending=40 in_progress=1 done=49 failed=0
+2026-12-21T20:23:34+00:00 pr=55 step=tirion mode=real result=failed duration_sec=36 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:23:34+00:00 pr=55 step=sync result=unresolved duration_sec=37
+2026-12-21T20:23:34+00:00 pr=55 step=check result=skipped duration_sec=0
+2026-12-21T20:23:34+00:00 pr=55 step=publish result=skipped duration_sec=0
+2026-12-21T20:23:34+00:00 pr=55 step=sonar result=skipped duration_sec=0
+2026-12-21T20:23:34+00:00 pr=55 step=repair result=not-needed duration_sec=0
+2026-12-21T20:23:34+00:00 pr=55 step=republish result=skipped duration_sec=0
+2026-12-21T20:23:34+00:00 pr=55 step=resonar result=skipped duration_sec=0
+2026-12-21T20:23:40+00:00 pr=55 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=6
+2026-12-21T20:23:42+00:00 pr=56 step=sync result=merged duration_sec=1
+2026-12-21T20:23:53+00:00 pr=56 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:23:59+00:00 pr=56 step=publish result=pushed repair_pr=142 duration_sec=5
+2026-12-21T20:24:12+00:00 heartbeat pending=39 in_progress=1 done=50 failed=0
+2026-12-21T20:24:33+00:00 pr=56 step=sonar result=failed issues=0 duration_sec=34
+2026-12-21T20:24:58+00:00 note="budget: 21 of 1500 model calls used"
+2026-12-21T20:24:58+00:00 pr=56 step=handoff from=diagnoser to=fixer reason="pr-bug: Pull request 56 correctly addresses the issue where a closing quote followed by whitespace or a stray newline/carriage return at the end of input causes a false invalid quote error (issue no. 1071), adding proper parsing support and test cases."
+2026-12-21T20:24:58+00:00 pr=56 step=repair result=not-repaired cause=pr-bug reason="SonarQube names no issue that could be repaired" duration_sec=25
+2026-12-21T20:24:58+00:00 pr=56 step=republish result=skipped duration_sec=0
+2026-12-21T20:24:58+00:00 pr=56 step=resonar result=skipped duration_sec=0
+2026-12-21T20:25:05+00:00 pr=56 step=verdict result=needs-human reason="SonarQube names no issue that could be repaired; the SonarQube gate failed: new_duplicated_lines_density is 33.3 (threshold 3)" duration_sec=6
+2026-12-21T20:25:07+00:00 pr=57 step=sync result=merged duration_sec=2
+2026-12-21T20:25:12+00:00 heartbeat pending=38 in_progress=1 done=51 failed=0
+2026-12-21T20:25:18+00:00 pr=57 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:25:26+00:00 pr=57 step=publish result=pushed repair_pr=143 duration_sec=7
+2026-12-21T20:26:00+00:00 pr=57 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:26:00+00:00 pr=57 step=repair result=not-needed duration_sec=0
+2026-12-21T20:26:00+00:00 pr=57 step=republish result=skipped duration_sec=0
+2026-12-21T20:26:00+00:00 pr=57 step=resonar result=skipped duration_sec=0
+2026-12-21T20:26:06+00:00 pr=57 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:26:07+00:00 pr=58 step=sync result=merged duration_sec=1
+2026-12-21T20:26:12+00:00 heartbeat pending=37 in_progress=1 done=52 failed=0
+2026-12-21T20:26:19+00:00 pr=58 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:26:25+00:00 pr=58 step=publish result=pushed repair_pr=144 duration_sec=6
+2026-12-21T20:27:00+00:00 pr=58 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:27:00+00:00 pr=58 step=repair result=not-needed duration_sec=0
+2026-12-21T20:27:00+00:00 pr=58 step=republish result=skipped duration_sec=0
+2026-12-21T20:27:00+00:00 pr=58 step=resonar result=skipped duration_sec=0
+2026-12-21T20:27:06+00:00 pr=58 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:27:07+00:00 pr=59 step=sync result=merged duration_sec=1
+2026-12-21T20:27:12+00:00 heartbeat pending=36 in_progress=1 done=53 failed=0
+2026-12-21T20:27:19+00:00 pr=59 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:27:26+00:00 pr=59 step=publish result=pushed repair_pr=145 duration_sec=6
+2026-12-21T20:28:00+00:00 pr=59 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:28:00+00:00 pr=59 step=repair result=not-needed duration_sec=0
+2026-12-21T20:28:00+00:00 pr=59 step=republish result=skipped duration_sec=0
+2026-12-21T20:28:00+00:00 pr=59 step=resonar result=skipped duration_sec=0
+2026-12-21T20:28:07+00:00 pr=59 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=7
+2026-12-21T20:28:09+00:00 pr=60 step=sync result=merged duration_sec=2
+2026-12-21T20:28:12+00:00 heartbeat pending=35 in_progress=1 done=54 failed=0
+2026-12-21T20:28:21+00:00 pr=60 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:28:27+00:00 pr=60 step=publish result=pushed repair_pr=146 duration_sec=6
+2026-12-21T20:29:00+00:00 pr=60 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T20:29:00+00:00 pr=60 step=repair result=not-needed duration_sec=0
+2026-12-21T20:29:00+00:00 pr=60 step=republish result=skipped duration_sec=0
+2026-12-21T20:29:00+00:00 pr=60 step=resonar result=skipped duration_sec=0
+2026-12-21T20:29:05+00:00 pr=60 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:29:07+00:00 pr=61 step=sync result=merged duration_sec=1
+2026-12-21T20:29:12+00:00 heartbeat pending=34 in_progress=1 done=55 failed=0
+2026-12-21T20:29:18+00:00 pr=61 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:29:24+00:00 pr=61 step=publish result=pushed repair_pr=147 duration_sec=5
+2026-12-21T20:29:58+00:00 pr=61 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:29:58+00:00 pr=61 step=repair result=not-needed duration_sec=0
+2026-12-21T20:29:58+00:00 pr=61 step=republish result=skipped duration_sec=0
+2026-12-21T20:29:58+00:00 pr=61 step=resonar result=skipped duration_sec=0
+2026-12-21T20:30:05+00:00 pr=61 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:30:06+00:00 pr=62 step=sync result=merged duration_sec=1
+2026-12-21T20:30:12+00:00 heartbeat pending=33 in_progress=1 done=56 failed=0
+2026-12-21T20:30:18+00:00 pr=62 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:30:24+00:00 pr=62 step=publish result=pushed repair_pr=148 duration_sec=6
+2026-12-21T20:30:58+00:00 pr=62 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:30:58+00:00 pr=62 step=repair result=not-needed duration_sec=0
+2026-12-21T20:30:58+00:00 pr=62 step=republish result=skipped duration_sec=0
+2026-12-21T20:30:58+00:00 pr=62 step=resonar result=skipped duration_sec=0
+2026-12-21T20:31:04+00:00 pr=62 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:31:06+00:00 pr=63 step=sync result=merged duration_sec=1
+2026-12-21T20:31:12+00:00 heartbeat pending=32 in_progress=1 done=57 failed=0
+2026-12-21T20:31:18+00:00 pr=63 step=check result=fail install=pass lint=fail test=pass duration_sec=12
+2026-12-21T20:31:24+00:00 pr=63 step=publish result=pushed repair_pr=149 duration_sec=7
+2026-12-21T20:32:04+00:00 pr=63 step=sonar result=passed issues=0 duration_sec=40
+2026-12-21T20:32:12+00:00 heartbeat pending=32 in_progress=1 done=57 failed=0
+2026-12-21T20:32:14+00:00 note="budget: 24 of 1500 model calls used"
+2026-12-21T20:32:14+00:00 pr=63 step=handoff from=diagnoser to=fixer reason="pr-bug: The PR fails the lint check due to an unexpected string concatenation of literals in tests/test-cases.js."
+2026-12-21T20:32:14+00:00 pr=63 step=budget tirion_runs=8 limit=40 last_hour=8 hour_limit=20
+2026-12-21T20:32:43+00:00 pr=63 step=tirion mode=real result=failed duration_sec=29 summary="The lint fix is in and `npm run lint` passed. `npm test` failed with `listen EPERM` on port 8071, which looks like the sandbox refusing a loopback listen. I'll rerun the test step once with escalation to see whether it's a real failure."
+2026-12-21T20:33:12+00:00 heartbeat pending=32 in_progress=1 done=57 failed=0
+2026-12-21T20:33:12+00:00 note="budget: 27 of 1500 model calls used"
+2026-12-21T20:33:12+00:00 pr=63 step=lesson-used from_pr=30 lesson="lint (: error Expected newline between consequent and alternate of ternary expression multiline-ternary): Cause: pr-bug. Fixed: The change correctly reformats a multiline ternary expression in papaparse.js to satisfy the ESLint lint check without altering any logic."
+2026-12-21T20:33:12+00:00 pr=63 step=repair result=repaired cause=pr-bug approved=true reason="all checks pass after 1 attempt" duration_sec=68
+2026-12-21T20:33:18+00:00 pr=63 step=republish result=pushed repair_pr=149 duration_sec=5
+2026-12-21T20:33:52+00:00 pr=63 step=resonar result=passed issues=0 duration_sec=34
+2026-12-21T20:33:58+00:00 pr=63 step=lesson-stored lesson="lint (: error Unexpected string concatenation of literals no-useless-concat): Cause: pr-bug. Fixed: The pull request successfully fixes the lint check regarding unexpected string concatenation of literals in tests/test-cases.js, and all checks (install, lint, test) now pass successfully."
+2026-12-21T20:33:58+00:00 pr=63 step=verdict result=repaired reason="nothing blocks it after the crew's repair" duration_sec=6
+2026-12-21T20:34:00+00:00 note="budget: 28 of 1500 model calls used"
+2026-12-21T20:34:02+00:00 pr=64 step=sync result=merged duration_sec=1
+2026-12-21T20:34:12+00:00 heartbeat pending=31 in_progress=1 done=58 failed=0
+2026-12-21T20:34:14+00:00 pr=64 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:34:19+00:00 pr=64 step=publish result=pushed repair_pr=150 duration_sec=6
+2026-12-21T20:34:54+00:00 pr=64 step=sonar result=passed issues=0 duration_sec=35
+2026-12-21T20:34:54+00:00 pr=64 step=repair result=not-needed duration_sec=0
+2026-12-21T20:34:55+00:00 pr=64 step=republish result=skipped duration_sec=0
+2026-12-21T20:34:55+00:00 pr=64 step=resonar result=skipped duration_sec=0
+2026-12-21T20:35:00+00:00 pr=64 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:35:02+00:00 pr=65 step=sync result=merged duration_sec=1
+2026-12-21T20:35:12+00:00 heartbeat pending=30 in_progress=1 done=59 failed=0
+2026-12-21T20:35:14+00:00 pr=65 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:35:20+00:00 pr=65 step=publish result=pushed repair_pr=151 duration_sec=6
+2026-12-21T20:35:54+00:00 pr=65 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:35:54+00:00 pr=65 step=repair result=not-needed duration_sec=0
+2026-12-21T20:35:54+00:00 pr=65 step=republish result=skipped duration_sec=0
+2026-12-21T20:35:54+00:00 pr=65 step=resonar result=skipped duration_sec=0
+2026-12-21T20:36:00+00:00 pr=65 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:36:01+00:00 pr=66 step=sync result=merged duration_sec=1
+2026-12-21T20:36:12+00:00 heartbeat pending=29 in_progress=1 done=60 failed=0
+2026-12-21T20:36:13+00:00 pr=66 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:36:19+00:00 pr=66 step=publish result=pushed repair_pr=152 duration_sec=6
+2026-12-21T20:36:43+00:00 pr=66 step=sonar result=passed issues=0 duration_sec=24
+2026-12-21T20:36:43+00:00 pr=66 step=repair result=not-needed duration_sec=0
+2026-12-21T20:36:44+00:00 pr=66 step=republish result=skipped duration_sec=0
+2026-12-21T20:36:44+00:00 pr=66 step=resonar result=skipped duration_sec=0
+2026-12-21T20:36:50+00:00 pr=66 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:36:51+00:00 pr=67 step=budget tirion_runs=9 limit=40 last_hour=9 hour_limit=20
+2026-12-21T20:37:12+00:00 heartbeat pending=28 in_progress=1 done=61 failed=0
+2026-12-21T20:37:39+00:00 pr=67 step=tirion mode=real result=failed duration_sec=48 summary="Both conflicts are resolved and staged; I'm writing up the results now. Both conflicts are resolved and staged, and nothing is committed. Lint passes and the Node tests pass (278 passed, 0 failed, 25 skipped). **The headless Chrome tests did not run:** the sandbox refused to let the test server lis"
+2026-12-21T20:37:39+00:00 pr=67 step=sync result=unresolved duration_sec=49
+2026-12-21T20:37:39+00:00 pr=67 step=check result=skipped duration_sec=0
+2026-12-21T20:37:39+00:00 pr=67 step=publish result=skipped duration_sec=0
+2026-12-21T20:37:39+00:00 pr=67 step=sonar result=skipped duration_sec=0
+2026-12-21T20:37:40+00:00 pr=67 step=repair result=not-needed duration_sec=0
+2026-12-21T20:37:40+00:00 pr=67 step=republish result=skipped duration_sec=0
+2026-12-21T20:37:40+00:00 pr=67 step=resonar result=skipped duration_sec=0
+2026-12-21T20:37:46+00:00 pr=67 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=6
+2026-12-21T20:37:48+00:00 pr=68 step=budget tirion_runs=10 limit=40 last_hour=10 hour_limit=20
+2026-12-21T20:37:56+00:00 pr=68 step=tirion mode=real result=failed duration_sec=8 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:37:56+00:00 pr=68 step=sync result=unresolved duration_sec=9
+2026-12-21T20:37:56+00:00 pr=68 step=check result=skipped duration_sec=0
+2026-12-21T20:37:56+00:00 pr=68 step=publish result=skipped duration_sec=0
+2026-12-21T20:37:56+00:00 pr=68 step=sonar result=skipped duration_sec=0
+2026-12-21T20:37:56+00:00 pr=68 step=repair result=not-needed duration_sec=0
+2026-12-21T20:37:56+00:00 pr=68 step=republish result=skipped duration_sec=0
+2026-12-21T20:37:56+00:00 pr=68 step=resonar result=skipped duration_sec=0
+2026-12-21T20:38:01+00:00 pr=68 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=5
+2026-12-21T20:38:03+00:00 pr=69 step=budget tirion_runs=11 limit=40 last_hour=11 hour_limit=20
+2026-12-21T20:38:12+00:00 heartbeat pending=26 in_progress=1 done=63 failed=0
+2026-12-21T20:38:18+00:00 pr=69 step=tirion mode=real result=failed duration_sec=15 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:38:19+00:00 pr=69 step=sync result=unresolved duration_sec=17
+2026-12-21T20:38:19+00:00 pr=69 step=check result=skipped duration_sec=0
+2026-12-21T20:38:19+00:00 pr=69 step=publish result=skipped duration_sec=0
+2026-12-21T20:38:19+00:00 pr=69 step=sonar result=skipped duration_sec=0
+2026-12-21T20:38:19+00:00 pr=69 step=repair result=not-needed duration_sec=0
+2026-12-21T20:38:19+00:00 pr=69 step=republish result=skipped duration_sec=0
+2026-12-21T20:38:19+00:00 pr=69 step=resonar result=skipped duration_sec=0
+2026-12-21T20:38:25+00:00 pr=69 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=6
+2026-12-21T20:38:26+00:00 pr=70 step=sync result=merged duration_sec=1
+2026-12-21T20:38:39+00:00 pr=70 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:38:45+00:00 pr=70 step=publish result=pushed repair_pr=153 duration_sec=6
+2026-12-21T20:39:12+00:00 heartbeat pending=25 in_progress=1 done=64 failed=0
+2026-12-21T20:39:19+00:00 pr=70 step=sonar result=passed issues=0 duration_sec=35
+2026-12-21T20:39:19+00:00 pr=70 step=repair result=not-needed duration_sec=0
+2026-12-21T20:39:19+00:00 pr=70 step=republish result=skipped duration_sec=0
+2026-12-21T20:39:20+00:00 pr=70 step=resonar result=skipped duration_sec=0
+2026-12-21T20:39:25+00:00 pr=70 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:39:27+00:00 pr=71 step=sync result=merged duration_sec=1
+2026-12-21T20:39:39+00:00 pr=71 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:39:45+00:00 pr=71 step=publish result=pushed repair_pr=154 duration_sec=5
+2026-12-21T20:40:12+00:00 heartbeat pending=24 in_progress=1 done=65 failed=0
+2026-12-21T20:40:19+00:00 pr=71 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:40:19+00:00 pr=71 step=repair result=not-needed duration_sec=0
+2026-12-21T20:40:19+00:00 pr=71 step=republish result=skipped duration_sec=0
+2026-12-21T20:40:19+00:00 pr=71 step=resonar result=skipped duration_sec=0
+2026-12-21T20:40:25+00:00 pr=71 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:40:26+00:00 pr=72 step=sync result=merged duration_sec=1
+2026-12-21T20:40:39+00:00 pr=72 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:40:44+00:00 pr=72 step=publish result=pushed repair_pr=155 duration_sec=6
+2026-12-21T20:41:12+00:00 heartbeat pending=23 in_progress=1 done=66 failed=0
+2026-12-21T20:41:18+00:00 pr=72 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:41:18+00:00 pr=72 step=repair result=not-needed duration_sec=0
+2026-12-21T20:41:19+00:00 pr=72 step=republish result=skipped duration_sec=0
+2026-12-21T20:41:19+00:00 pr=72 step=resonar result=skipped duration_sec=0
+2026-12-21T20:41:25+00:00 pr=72 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:41:26+00:00 pr=73 step=sync result=merged duration_sec=1
+2026-12-21T20:41:38+00:00 pr=73 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:41:44+00:00 pr=73 step=publish result=pushed repair_pr=156 duration_sec=5
+2026-12-21T20:42:12+00:00 heartbeat pending=22 in_progress=1 done=67 failed=0
+2026-12-21T20:42:33+00:00 pr=73 step=sonar result=passed issues=0 duration_sec=49
+2026-12-21T20:42:33+00:00 pr=73 step=repair result=not-needed duration_sec=0
+2026-12-21T20:42:33+00:00 pr=73 step=republish result=skipped duration_sec=0
+2026-12-21T20:42:33+00:00 pr=73 step=resonar result=skipped duration_sec=0
+2026-12-21T20:42:39+00:00 pr=73 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:42:42+00:00 note="budget: 29 of 1500 model calls used"
+2026-12-21T20:42:44+00:00 pr=74 step=budget tirion_runs=12 limit=40 last_hour=12 hour_limit=20
+2026-12-21T20:42:52+00:00 pr=74 step=tirion mode=real result=failed duration_sec=9 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:42:52+00:00 pr=74 step=sync result=unresolved duration_sec=10
+2026-12-21T20:42:53+00:00 pr=74 step=check result=skipped duration_sec=0
+2026-12-21T20:42:53+00:00 pr=74 step=publish result=skipped duration_sec=0
+2026-12-21T20:42:53+00:00 pr=74 step=sonar result=skipped duration_sec=0
+2026-12-21T20:42:53+00:00 pr=74 step=repair result=not-needed duration_sec=0
+2026-12-21T20:42:53+00:00 pr=74 step=republish result=skipped duration_sec=0
+2026-12-21T20:42:53+00:00 pr=74 step=resonar result=skipped duration_sec=0
+2026-12-21T20:42:58+00:00 pr=74 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=5
+2026-12-21T20:42:59+00:00 pr=75 step=sync result=merged duration_sec=1
+2026-12-21T20:43:11+00:00 pr=75 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:43:12+00:00 heartbeat pending=20 in_progress=1 done=69 failed=0
+2026-12-21T20:43:17+00:00 pr=75 step=publish result=pushed repair_pr=157 duration_sec=6
+2026-12-21T20:43:50+00:00 pr=75 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T20:43:51+00:00 pr=75 step=repair result=not-needed duration_sec=0
+2026-12-21T20:43:51+00:00 pr=75 step=republish result=skipped duration_sec=0
+2026-12-21T20:43:51+00:00 pr=75 step=resonar result=skipped duration_sec=0
+2026-12-21T20:43:57+00:00 pr=75 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:43:58+00:00 pr=76 step=sync result=merged duration_sec=1
+2026-12-21T20:44:10+00:00 pr=76 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:44:12+00:00 heartbeat pending=19 in_progress=1 done=70 failed=0
+2026-12-21T20:44:15+00:00 pr=76 step=publish result=pushed repair_pr=158 duration_sec=5
+2026-12-21T20:44:54+00:00 pr=76 step=sonar result=passed issues=0 duration_sec=39
+2026-12-21T20:44:54+00:00 pr=76 step=repair result=not-needed duration_sec=0
+2026-12-21T20:44:54+00:00 pr=76 step=republish result=skipped duration_sec=0
+2026-12-21T20:44:54+00:00 pr=76 step=resonar result=skipped duration_sec=0
+2026-12-21T20:45:00+00:00 pr=76 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:45:01+00:00 pr=77 step=sync result=merged duration_sec=1
+2026-12-21T20:45:12+00:00 heartbeat pending=18 in_progress=1 done=71 failed=0
+2026-12-21T20:45:13+00:00 pr=77 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:45:19+00:00 pr=77 step=publish result=pushed repair_pr=159 duration_sec=5
+2026-12-21T20:45:53+00:00 pr=77 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:45:53+00:00 pr=77 step=repair result=not-needed duration_sec=0
+2026-12-21T20:45:53+00:00 pr=77 step=republish result=skipped duration_sec=0
+2026-12-21T20:45:53+00:00 pr=77 step=resonar result=skipped duration_sec=0
+2026-12-21T20:45:58+00:00 pr=77 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:46:00+00:00 pr=78 step=sync result=merged duration_sec=1
+2026-12-21T20:46:12+00:00 pr=78 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:46:12+00:00 heartbeat pending=17 in_progress=1 done=72 failed=0
+2026-12-21T20:46:17+00:00 pr=78 step=publish result=pushed repair_pr=160 duration_sec=5
+2026-12-21T20:46:52+00:00 pr=78 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:46:52+00:00 pr=78 step=repair result=not-needed duration_sec=0
+2026-12-21T20:46:52+00:00 pr=78 step=republish result=skipped duration_sec=0
+2026-12-21T20:46:52+00:00 pr=78 step=resonar result=skipped duration_sec=0
+2026-12-21T20:46:57+00:00 pr=78 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:46:59+00:00 pr=79 step=sync result=merged duration_sec=1
+2026-12-21T20:47:11+00:00 pr=79 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:47:12+00:00 heartbeat pending=16 in_progress=1 done=73 failed=0
+2026-12-21T20:47:16+00:00 pr=79 step=publish result=pushed repair_pr=161 duration_sec=5
+2026-12-21T20:48:06+00:00 pr=79 step=sonar result=passed issues=0 duration_sec=49
+2026-12-21T20:48:06+00:00 pr=79 step=repair result=not-needed duration_sec=0
+2026-12-21T20:48:06+00:00 pr=79 step=republish result=skipped duration_sec=0
+2026-12-21T20:48:06+00:00 pr=79 step=resonar result=skipped duration_sec=0
+2026-12-21T20:48:11+00:00 pr=79 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=5
+2026-12-21T20:48:12+00:00 heartbeat pending=15 in_progress=1 done=74 failed=0
+2026-12-21T20:48:13+00:00 pr=80 step=budget tirion_runs=13 limit=40 last_hour=13 hour_limit=20
+2026-12-21T20:48:21+00:00 pr=80 step=tirion mode=real result=failed duration_sec=9 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:48:22+00:00 pr=80 step=sync result=unresolved duration_sec=10
+2026-12-21T20:48:22+00:00 pr=80 step=check result=skipped duration_sec=0
+2026-12-21T20:48:22+00:00 pr=80 step=publish result=skipped duration_sec=0
+2026-12-21T20:48:22+00:00 pr=80 step=sonar result=skipped duration_sec=0
+2026-12-21T20:48:22+00:00 pr=80 step=repair result=not-needed duration_sec=0
+2026-12-21T20:48:22+00:00 pr=80 step=republish result=skipped duration_sec=0
+2026-12-21T20:48:22+00:00 pr=80 step=resonar result=skipped duration_sec=0
+2026-12-21T20:48:28+00:00 pr=80 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=6
+2026-12-21T20:48:29+00:00 pr=81 step=sync result=merged duration_sec=1
+2026-12-21T20:48:41+00:00 pr=81 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:48:47+00:00 pr=81 step=publish result=pushed repair_pr=162 duration_sec=6
+2026-12-21T20:49:12+00:00 heartbeat pending=14 in_progress=1 done=75 failed=0
+2026-12-21T20:49:21+00:00 pr=81 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:49:21+00:00 pr=81 step=repair result=not-needed duration_sec=0
+2026-12-21T20:49:21+00:00 pr=81 step=republish result=skipped duration_sec=0
+2026-12-21T20:49:22+00:00 pr=81 step=resonar result=skipped duration_sec=0
+2026-12-21T20:49:28+00:00 pr=81 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=7
+2026-12-21T20:49:30+00:00 pr=82 step=budget tirion_runs=14 limit=40 last_hour=13 hour_limit=20
+2026-12-21T20:49:39+00:00 pr=82 step=tirion mode=real result=failed duration_sec=8 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:49:39+00:00 pr=82 step=sync result=unresolved duration_sec=10
+2026-12-21T20:49:39+00:00 pr=82 step=check result=skipped duration_sec=0
+2026-12-21T20:49:39+00:00 pr=82 step=publish result=skipped duration_sec=0
+2026-12-21T20:49:39+00:00 pr=82 step=sonar result=skipped duration_sec=0
+2026-12-21T20:49:39+00:00 pr=82 step=repair result=not-needed duration_sec=0
+2026-12-21T20:49:39+00:00 pr=82 step=republish result=skipped duration_sec=0
+2026-12-21T20:49:39+00:00 pr=82 step=resonar result=skipped duration_sec=0
+2026-12-21T20:49:46+00:00 pr=82 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=7
+2026-12-21T20:49:47+00:00 pr=83 step=sync result=merged duration_sec=1
+2026-12-21T20:49:59+00:00 pr=83 step=check result=fail install=pass lint=fail test=pass duration_sec=12
+2026-12-21T20:50:08+00:00 pr=83 step=publish result=pushed repair_pr=163 duration_sec=8
+2026-12-21T20:50:12+00:00 heartbeat pending=12 in_progress=1 done=77 failed=0
+2026-12-21T20:50:43+00:00 pr=83 step=sonar result=passed issues=0 duration_sec=35
+2026-12-21T20:50:46+00:00 note="budget: 31 of 1500 model calls used"
+2026-12-21T20:50:46+00:00 pr=83 step=handoff from=diagnoser to=fixer reason="pr-bug: ESLint reports unexpected use of bitwise operators (&) in papaparse.js."
+2026-12-21T20:50:46+00:00 pr=83 step=budget tirion_runs=15 limit=40 last_hour=14 hour_limit=20
+2026-12-21T20:51:12+00:00 heartbeat pending=12 in_progress=1 done=77 failed=0
+2026-12-21T20:51:19+00:00 pr=83 step=tirion mode=real result=failed duration_sec=33 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:51:41+00:00 note="budget: 33 of 1500 model calls used"
+2026-12-21T20:51:41+00:00 pr=83 step=handoff from=reviewer to=human reason="Replacing bitwise checks with standard comparison operators alters the bitmask logic for identifying UTF-8 multibyte sequences."
+2026-12-21T20:51:41+00:00 pr=83 step=lesson-used from_pr=63 lesson="lint (: error Unexpected string concatenation of literals no-useless-concat): Cause: pr-bug. Fixed: The pull request successfully fixes the lint check regarding unexpected string concatenation of literals in tests/test-cases.js, and all checks (install, lint, test) now pass successfully."
+2026-12-21T20:51:41+00:00 pr=83 step=lesson-used from_pr=30 lesson="lint (: error Expected newline between consequent and alternate of ternary expression multiline-ternary): Cause: pr-bug. Fixed: The change correctly reformats a multiline ternary expression in papaparse.js to satisfy the ESLint lint check without altering any logic."
+2026-12-21T20:51:41+00:00 pr=83 step=repair result=repaired cause=pr-bug approved=false reason="all checks pass after 1 attempt" duration_sec=58
+2026-12-21T20:51:46+00:00 pr=83 step=republish result=pushed repair_pr=163 duration_sec=6
+2026-12-21T20:52:11+00:00 pr=83 step=resonar result=passed issues=0 duration_sec=25
+2026-12-21T20:52:12+00:00 heartbeat pending=12 in_progress=1 done=77 failed=0
+2026-12-21T20:52:17+00:00 pr=83 step=lesson-stored lesson="lint (: error Unexpected use of '&' no-bitwise): Cause: pr-bug. Not enough: Replacing bitwise checks with standard comparison operators alters the bitmask logic for identifying UTF-8 multibyte sequences. Tried: The linter failed due to bitwise operators in the UTF-8 chunk boundary detection logic. The repair replaced the bitmask operations with range comparisons, but this changes the logical evaluation and may break UTF-8 character boundary detection. Please use an appropriate linter disable co…"
+2026-12-21T20:52:17+00:00 pr=83 step=verdict result=needs-human reason="the Reviewer vetoed the repair: Replacing bitwise checks with standard comparison operators alters the bitmask logic for identifying UTF-8 multibyte sequences." duration_sec=6
+2026-12-21T20:52:19+00:00 note="budget: 34 of 1500 model calls used"
+2026-12-21T20:52:21+00:00 pr=84 step=budget tirion_runs=16 limit=40 last_hour=15 hour_limit=20
+2026-12-21T20:52:29+00:00 pr=84 step=tirion mode=real result=failed duration_sec=8 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:52:29+00:00 pr=84 step=sync result=unresolved duration_sec=10
+2026-12-21T20:52:29+00:00 pr=84 step=check result=skipped duration_sec=0
+2026-12-21T20:52:30+00:00 pr=84 step=publish result=skipped duration_sec=0
+2026-12-21T20:52:30+00:00 pr=84 step=sonar result=skipped duration_sec=0
+2026-12-21T20:52:30+00:00 pr=84 step=repair result=not-needed duration_sec=0
+2026-12-21T20:52:30+00:00 pr=84 step=republish result=skipped duration_sec=0
+2026-12-21T20:52:30+00:00 pr=84 step=resonar result=skipped duration_sec=0
+2026-12-21T20:52:38+00:00 pr=84 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=8
+2026-12-21T20:52:40+00:00 pr=85 step=sync result=merged duration_sec=2
+2026-12-21T20:52:52+00:00 pr=85 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:53:00+00:00 pr=85 step=publish result=pushed repair_pr=164 duration_sec=7
+2026-12-21T20:53:12+00:00 heartbeat pending=10 in_progress=1 done=79 failed=0
+2026-12-21T20:53:34+00:00 pr=85 step=sonar result=passed issues=0 duration_sec=35
+2026-12-21T20:53:34+00:00 pr=85 step=repair result=not-needed duration_sec=0
+2026-12-21T20:53:35+00:00 pr=85 step=republish result=skipped duration_sec=0
+2026-12-21T20:53:35+00:00 pr=85 step=resonar result=skipped duration_sec=0
+2026-12-21T20:53:40+00:00 pr=85 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:53:42+00:00 pr=86 step=budget tirion_runs=17 limit=40 last_hour=16 hour_limit=20
+2026-12-21T20:54:01+00:00 pr=86 step=tirion mode=real result=failed duration_sec=19 summary="The branch's only change on this side is the \"Accept any header name\" fix. Main moved duplicate-header renaming into `returnable()`, so I'm taking main's removal and checking that the fix still holds there."
+2026-12-21T20:54:01+00:00 pr=86 step=sync result=unresolved duration_sec=20
+2026-12-21T20:54:01+00:00 pr=86 step=check result=skipped duration_sec=0
+2026-12-21T20:54:01+00:00 pr=86 step=publish result=skipped duration_sec=0
+2026-12-21T20:54:01+00:00 pr=86 step=sonar result=skipped duration_sec=0
+2026-12-21T20:54:01+00:00 pr=86 step=repair result=not-needed duration_sec=0
+2026-12-21T20:54:01+00:00 pr=86 step=republish result=skipped duration_sec=0
+2026-12-21T20:54:01+00:00 pr=86 step=resonar result=skipped duration_sec=0
+2026-12-21T20:54:07+00:00 pr=86 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=6
+2026-12-21T20:54:08+00:00 pr=87 step=sync result=merged duration_sec=1
+2026-12-21T20:54:12+00:00 heartbeat pending=8 in_progress=1 done=81 failed=0
+2026-12-21T20:54:21+00:00 pr=87 step=check result=pass install=pass lint=pass test=pass duration_sec=12
+2026-12-21T20:54:26+00:00 pr=87 step=publish result=pushed repair_pr=165 duration_sec=5
+2026-12-21T20:54:59+00:00 pr=87 step=sonar result=passed issues=0 duration_sec=33
+2026-12-21T20:55:00+00:00 pr=87 step=repair result=not-needed duration_sec=0
+2026-12-21T20:55:00+00:00 pr=87 step=republish result=skipped duration_sec=0
+2026-12-21T20:55:00+00:00 pr=87 step=resonar result=skipped duration_sec=0
+2026-12-21T20:55:06+00:00 pr=87 step=verdict result=ready reason="nothing blocks it, and the crew changed no code" duration_sec=6
+2026-12-21T20:55:07+00:00 pr=88 step=sync result=merged duration_sec=1
+2026-12-21T20:55:12+00:00 heartbeat pending=7 in_progress=1 done=82 failed=0
+2026-12-21T20:55:19+00:00 pr=88 step=check result=fail install=pass lint=fail test=pass duration_sec=12
+2026-12-21T20:55:25+00:00 pr=88 step=publish result=pushed repair_pr=166 duration_sec=6
+2026-12-21T20:55:59+00:00 pr=88 step=sonar result=passed issues=0 duration_sec=34
+2026-12-21T20:56:04+00:00 note="budget: 36 of 1500 model calls used"
+2026-12-21T20:56:04+00:00 pr=88 step=handoff from=diagnoser to=fixer reason="pr-bug: The pull request introduces globalThis, which causes an ESLint no-undef error because globalThis is not configured in the ESLint environment."
+2026-12-21T20:56:04+00:00 pr=88 step=budget tirion_runs=18 limit=40 last_hour=17 hour_limit=20
+2026-12-21T20:56:12+00:00 heartbeat pending=7 in_progress=1 done=82 failed=0
+2026-12-21T20:56:45+00:00 pr=88 step=tirion mode=real result=failed duration_sec=41 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:57:12+00:00 heartbeat pending=7 in_progress=1 done=82 failed=0
+2026-12-21T20:57:21+00:00 note="budget: 39 of 1500 model calls used"
+2026-12-21T20:57:21+00:00 pr=88 step=lesson-used from_pr=83 lesson="lint (: error Unexpected use of '&' no-bitwise): Cause: pr-bug. Not enough: Replacing bitwise checks with standard comparison operators alters the bitmask logic for identifying UTF-8 multibyte sequences. Tried: The linter failed due to bitwise operators in the UTF-8 chunk boundary detection logic. The repair replaced the bitmask operations with range comparisons, but this changes the logical evaluation and may break UTF-8 character boundary detection. Please use an appropriate linter disable co…"
+2026-12-21T20:57:21+00:00 pr=88 step=lesson-used from_pr=63 lesson="lint (: error Unexpected string concatenation of literals no-useless-concat): Cause: pr-bug. Fixed: The pull request successfully fixes the lint check regarding unexpected string concatenation of literals in tests/test-cases.js, and all checks (install, lint, test) now pass successfully."
+2026-12-21T20:57:21+00:00 pr=88 step=lesson-used from_pr=30 lesson="lint (: error Expected newline between consequent and alternate of ternary expression multiline-ternary): Cause: pr-bug. Fixed: The change correctly reformats a multiline ternary expression in papaparse.js to satisfy the ESLint lint check without altering any logic."
+2026-12-21T20:57:21+00:00 pr=88 step=repair result=repaired cause=pr-bug approved=true reason="all checks pass after 1 attempt" duration_sec=82
+2026-12-21T20:57:26+00:00 pr=88 step=republish result=pushed repair_pr=166 duration_sec=5
+2026-12-21T20:58:00+00:00 pr=88 step=resonar result=passed issues=0 duration_sec=33
+2026-12-21T20:58:05+00:00 pr=88 step=lesson-stored lesson="lint (: error 'globalThis' is not defined no-undef): Cause: pr-bug. Fixed: The change correctly adds globalThis to the globals comment, resolving the ESLint no-undef error while maintaining passing install, lint, and test checks."
+2026-12-21T20:58:05+00:00 pr=88 step=verdict result=repaired reason="nothing blocks it after the crew's repair" duration_sec=6
+2026-12-21T20:58:07+00:00 pr=89 step=budget tirion_runs=19 limit=40 last_hour=17 hour_limit=20
+2026-12-21T20:58:12+00:00 heartbeat pending=6 in_progress=1 done=83 failed=0
+2026-12-21T20:58:15+00:00 pr=89 step=tirion mode=real result=failed duration_sec=8 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:58:15+00:00 pr=89 step=sync result=unresolved duration_sec=9
+2026-12-21T20:58:15+00:00 pr=89 step=check result=skipped duration_sec=0
+2026-12-21T20:58:15+00:00 pr=89 step=publish result=skipped duration_sec=0
+2026-12-21T20:58:15+00:00 pr=89 step=sonar result=skipped duration_sec=0
+2026-12-21T20:58:15+00:00 pr=89 step=repair result=not-needed duration_sec=0
+2026-12-21T20:58:15+00:00 pr=89 step=republish result=skipped duration_sec=0
+2026-12-21T20:58:15+00:00 pr=89 step=resonar result=skipped duration_sec=0
+2026-12-21T20:58:20+00:00 pr=89 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=5
+2026-12-21T20:58:22+00:00 pr=90 step=budget tirion_runs=20 limit=40 last_hour=18 hour_limit=20
+2026-12-21T20:59:06+00:00 pr=90 step=tirion mode=real result=failed duration_sec=44 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:59:06+00:00 pr=90 step=sync result=unresolved duration_sec=45
+2026-12-21T20:59:06+00:00 pr=90 step=check result=skipped duration_sec=0
+2026-12-21T20:59:06+00:00 pr=90 step=publish result=skipped duration_sec=0
+2026-12-21T20:59:06+00:00 pr=90 step=sonar result=skipped duration_sec=0
+2026-12-21T20:59:06+00:00 pr=90 step=repair result=not-needed duration_sec=0
+2026-12-21T20:59:06+00:00 pr=90 step=republish result=skipped duration_sec=0
+2026-12-21T20:59:06+00:00 pr=90 step=resonar result=skipped duration_sec=0
+2026-12-21T20:59:12+00:00 heartbeat pending=5 in_progress=1 done=84 failed=0
+2026-12-21T20:59:12+00:00 pr=90 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=6
+2026-12-21T20:59:14+00:00 pr=91 step=budget tirion_runs=21 limit=40 last_hour=19 hour_limit=20
+2026-12-21T20:59:22+00:00 pr=91 step=tirion mode=real result=failed duration_sec=8 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:59:22+00:00 pr=91 step=sync result=unresolved duration_sec=9
+2026-12-21T20:59:22+00:00 pr=91 step=check result=skipped duration_sec=0
+2026-12-21T20:59:22+00:00 pr=91 step=publish result=skipped duration_sec=0
+2026-12-21T20:59:22+00:00 pr=91 step=sonar result=skipped duration_sec=0
+2026-12-21T20:59:22+00:00 pr=91 step=repair result=not-needed duration_sec=0
+2026-12-21T20:59:22+00:00 pr=91 step=republish result=skipped duration_sec=0
+2026-12-21T20:59:22+00:00 pr=91 step=resonar result=skipped duration_sec=0
+2026-12-21T20:59:29+00:00 pr=91 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=7
+2026-12-21T20:59:31+00:00 pr=92 step=budget tirion_runs=22 limit=40 last_hour=20 hour_limit=20
+2026-12-21T20:59:37+00:00 pr=92 step=tirion mode=real result=failed duration_sec=6 summary="non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching Permission"
+2026-12-21T20:59:38+00:00 pr=92 step=sync result=unresolved duration_sec=8
+2026-12-21T20:59:38+00:00 pr=92 step=check result=skipped duration_sec=0
+2026-12-21T20:59:38+00:00 pr=92 step=publish result=skipped duration_sec=0
+2026-12-21T20:59:38+00:00 pr=92 step=sonar result=skipped duration_sec=0
+2026-12-21T20:59:38+00:00 pr=92 step=repair result=not-needed duration_sec=0
+2026-12-21T20:59:38+00:00 pr=92 step=republish result=skipped duration_sec=0
+2026-12-21T20:59:38+00:00 pr=92 step=resonar result=skipped duration_sec=0
+2026-12-21T20:59:45+00:00 pr=92 step=verdict result=needs-human reason="conflicts with main are unresolved" duration_sec=7
+2026-12-21T20:59:47+00:00 pr=93 step=tirion result=not-started reason="repair budget used"
+2026-12-21T20:59:47+00:00 pr=93 step=sync result=unresolved reason="repair budget used" duration_sec=1
+2026-12-21T20:59:47+00:00 pr=93 step=check result=skipped duration_sec=0
+2026-12-21T20:59:47+00:00 pr=93 step=publish result=skipped duration_sec=0
+2026-12-21T20:59:47+00:00 pr=93 step=sonar result=skipped duration_sec=0
+2026-12-21T20:59:47+00:00 pr=93 step=repair result=not-needed duration_sec=0
+2026-12-21T20:59:47+00:00 pr=93 step=republish result=skipped duration_sec=0
+2026-12-21T20:59:47+00:00 pr=93 step=resonar result=skipped duration_sec=0
+2026-12-21T20:59:53+00:00 pr=93 step=verdict result=needs-human reason="repair budget used; conflicts with main are unresolved" duration_sec=6
+2026-12-21T20:59:57+00:00 note="budget: 40 of 1500 model calls used"
+2026-12-21T20:59:59+00:00 pr=94 step=tirion result=not-started reason="repair budget used"
+2026-12-21T20:59:59+00:00 pr=94 step=sync result=unresolved reason="repair budget used" duration_sec=1
+2026-12-21T20:59:59+00:00 pr=94 step=check result=skipped duration_sec=0
+2026-12-21T20:59:59+00:00 pr=94 step=publish result=skipped duration_sec=0
+2026-12-21T20:59:59+00:00 pr=94 step=sonar result=skipped duration_sec=0
+2026-12-21T20:59:59+00:00 pr=94 step=repair result=not-needed duration_sec=0
+2026-12-21T20:59:59+00:00 pr=94 step=republish result=skipped duration_sec=0
+2026-12-21T20:59:59+00:00 pr=94 step=resonar result=skipped duration_sec=0
+2026-12-21T21:00:05+00:00 pr=94 step=verdict result=needs-human reason="repair budget used; conflicts with main are unresolved" duration_sec=6
+2026-12-21T21:00:06+00:00 pr=95 step=tirion result=not-started reason="repair budget used"
+2026-12-21T21:00:06+00:00 pr=95 step=sync result=unresolved reason="repair budget used" duration_sec=1
+2026-12-21T21:00:06+00:00 pr=95 step=check result=skipped duration_sec=0
+2026-12-21T21:00:06+00:00 pr=95 step=publish result=skipped duration_sec=0
+2026-12-21T21:00:06+00:00 pr=95 step=sonar result=skipped duration_sec=0
+2026-12-21T21:00:06+00:00 pr=95 step=repair result=not-needed duration_sec=0
+2026-12-21T21:00:06+00:00 pr=95 step=republish result=skipped duration_sec=0
+2026-12-21T21:00:07+00:00 pr=95 step=resonar result=skipped duration_sec=0
+2026-12-21T21:00:12+00:00 heartbeat pending=0 in_progress=1 done=89 failed=0
+2026-12-21T21:00:12+00:00 pr=95 step=verdict result=needs-human reason="repair budget used; conflicts with main are unresolved" duration_sec=6
+2026-12-21T21:01:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:02:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:03:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:04:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:05:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:06:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:07:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:08:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:09:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:10:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:11:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:12:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:13:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:14:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:15:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:16:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:17:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:18:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:19:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:20:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:21:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:22:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:23:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:24:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:25:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:26:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:27:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:28:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:29:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:30:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:31:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:32:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:33:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:34:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:35:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:36:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:37:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:38:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:39:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:40:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:41:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:42:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:43:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:44:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:45:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:46:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:47:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:48:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:49:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:50:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:51:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:52:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:53:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:54:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:55:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:56:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:57:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:58:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T21:59:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:00:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:01:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:02:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:03:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:04:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:05:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:06:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:07:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:08:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:09:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:10:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:11:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:12:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:13:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:14:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:15:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:16:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:17:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:18:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:19:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:20:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:21:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:22:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:23:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:24:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:25:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:26:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:27:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:28:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:29:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:30:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:31:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:32:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:33:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:34:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:35:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:36:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:37:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:38:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:39:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:40:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:41:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:42:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:43:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:44:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:45:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:46:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:47:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:48:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:49:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:50:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:51:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:52:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:53:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:54:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:55:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:56:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:57:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:58:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T22:59:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:00:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:01:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:02:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:03:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:04:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:05:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:06:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:07:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:08:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:09:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:10:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:11:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:12:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:13:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:14:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:15:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:16:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:17:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:18:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:19:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:20:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:21:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:22:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:23:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:24:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:25:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:26:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:27:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:28:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:29:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:30:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:31:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:32:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:33:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:34:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:35:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:36:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:37:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:38:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:39:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:40:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:41:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:42:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:43:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:44:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:45:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:46:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:47:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:48:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:49:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:50:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:51:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:52:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:53:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:54:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:55:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:56:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:57:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:58:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-21T23:59:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:00:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:01:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:02:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:03:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:04:20+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:05:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:06:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:07:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:08:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:09:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:10:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:11:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:12:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:13:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:14:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:15:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:16:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:17:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:18:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:19:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:20:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:21:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:22:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:23:11+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:24:10+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:25:09+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:26:08+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:27:08+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:28:07+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:29:06+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:30:05+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:31:04+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:32:03+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:33:02+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:34:01+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:35:01+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:36:00+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:36:59+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:37:58+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:38:57+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:39:56+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:40:55+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:41:55+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:42:54+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:43:53+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:44:52+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:45:51+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:46:50+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:47:49+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:48:48+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:49:47+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:50:46+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:51:45+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:52:44+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:53:43+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:54:43+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:55:41+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:56:40+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:57:39+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:58:38+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T00:59:37+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:00:36+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:01:36+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:02:34+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:03:33+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:04:32+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:05:31+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:06:30+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:07:29+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:08:29+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:09:28+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:10:26+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:11:25+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:12:24+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:13:23+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:14:22+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:15:22+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:16:21+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:17:19+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:18:18+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:19:17+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:20:16+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:21:15+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:22:14+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:23:13+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:24:12+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:25:11+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:26:10+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:27:09+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:28:08+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:29:07+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:30:06+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:31:05+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:32:04+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:33:02+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:34:01+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:35:00+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:36:00+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:36:59+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:37:57+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:38:56+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:39:55+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:40:54+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:41:53+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:42:52+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:43:51+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:44:50+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:45:49+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:46:48+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:47:46+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:48:45+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:49:45+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:50:44+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:51:42+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:52:41+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:53:40+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:54:39+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:55:38+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:56:37+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:57:36+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:58:35+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T01:59:34+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T02:00:33+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T02:01:31+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T02:02:30+00:00 heartbeat pending=0 in_progress=0 done=90 failed=0
+2026-12-22T02:02:31+00:00 note="budget: 41 of 1500 model calls used"
+2026-12-22T02:02:31+00:00 finished pending=0 in_progress=0 done=90 failed=0
