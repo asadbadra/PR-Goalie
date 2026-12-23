@@ -200,5 +200,5 @@ The target is an unofficial copy of [mholt/PapaParse](https://github.com/mholt/P
 - **Tirion**: the main coding tool. It wrote the code from the briefs in `docs/tasks/`; its session is in `docs/tirion-sessions/`. During a night it is also the crew's Builder.
 - **Omega**: the framework the Nurse, the Guard's Reviewer and the Dancer run on.
 - **Gemini 3.5 Flash-Lite**: the model those agents used in both nights.
-- **Claude Code**: planning, writing the briefs for Tirion, reviewing and merging its pull requests, and starting and watching the nights. It also made three small fixes by hand during the nights, which Tirion then finished with tests: the permission mode of headless Tirion, the SonarQube wait for a push that changes no file, and the retry of GitHub errors.
-- **Gemini and ChatGPT**: the dashboard's design and the six bee pictures. Both made drafts, which were merged into the approved design in `docs/design/hive-approved.html`. Tirion built the page from it.
+- **Claude Code**: planning
+- **Gemini and ChatGPT**: the dashboard's design
