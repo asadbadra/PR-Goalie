@@ -1,6 +1,6 @@
 import type { TirionResult } from "../tools/tirion.js";
 import type { RunTirion, StepLog } from "../workflow/crew-context.js";
-import { RepairStopped } from "../workflow/steps.js";
+import { RepairDeferred, RepairStopped } from "../workflow/steps.js";
 import type { Limits, TirionMode } from "./settings.js";
 import type { NightState } from "./state.js";
 
@@ -45,6 +45,13 @@ export interface TirionGate {
   tirionFor(pr: number): RunTirion;
   /** Why no run may start now, or undefined when one may. */
   findObstacle(): string | undefined;
+  /**
+   * Why a repair that is sent back cannot be made again now: any obstacle, and the hourly limit too.
+   * A repair already made is not undone to wait, so here the hourly limit cannot be waited for.
+   */
+  findSendBackObstacle(): string | undefined;
+  /** The time a deferral waits for, once, or undefined when the last failure was not a deferral. */
+  takeDeferral(): number | undefined;
 }
 
 /** The one door to Tirion. It keeps the budgets, and holds repairs back while Tirion's account cannot be used. */
@@ -57,11 +64,29 @@ export function createTirionGate(options: TirionGateOptions): TirionGate {
     if (mode === "real" && options.available === false) return NO_TIRION;
     if (now() >= state.deadline) return "the night ended before the repair";
     if (now() < state.pausedUntil) return "repairs are paused: Tirion's account cannot be used now";
-    const isUsedUp =
-      state.tirionRuns >= limits.tirionRunsPerNight ||
-      state.tirionRunsSince(now() - HOUR_MS) >= limits.tirionRunsPerHour;
-    return isUsedUp ? "repair budget used" : undefined;
+    if (state.tirionRuns >= limits.tirionRunsPerNight) return "repair budget used";
+    // Only the hour's limit: the PR waits for it, unless the night ends first.
+    return freeAt() >= state.deadline
+      ? "repair budget used: the hourly limit allows no run before the night ends"
+      : undefined;
   }
+
+  /** When the hourly limit lets a run start. Now, when it does. */
+  const freeAt = () => state.nextRunFreeAt(now(), limits.tirionRunsPerHour, HOUR_MS);
+
+  let deferral: number | undefined;
+  function guardHour(): void {
+    if (mode === "off" || findObstacle() !== undefined) return;
+    const until = freeAt();
+    if (until <= now()) return;
+    deferral = until;
+    throw new RepairDeferred(until);
+  }
+  const takeDeferral = () => {
+    const until = deferral;
+    deferral = undefined;
+    return until;
+  };
 
   const tirionFor = (pr: number): RunTirion => async (task, checkout) => {
     const obstacle = findObstacle();
@@ -69,6 +94,7 @@ export function createTirionGate(options: TirionGateOptions): TirionGate {
       log.event({ pr, step: "tirion", result: "not-started", reason: obstacle });
       throw new RepairStopped(obstacle);
     }
+    guardHour();
     if (state.pausedUntil > 0) {
       await state.pauseUntil(undefined);
       log.event({ pr, step: "repairs-resumed" });
@@ -102,5 +128,7 @@ export function createTirionGate(options: TirionGateOptions): TirionGate {
     }
     return result;
   };
-  return { tirionFor, findObstacle };
+  const findSendBackObstacle = () =>
+    findObstacle() ?? (mode !== "off" && freeAt() > now() ? "the hourly limit on repairs is reached" : undefined);
+  return { tirionFor, findObstacle, findSendBackObstacle, takeDeferral };
 }

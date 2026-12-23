@@ -129,6 +129,22 @@ export class NightQueue {
     await this.save();
   }
 
+  /**
+   * Puts a PR at the back of the line to be worked on later. One that was under way gets its attempt
+   * back, because waiting is not a failure; its saved steps are kept elsewhere.
+   */
+  async defer(pr: number): Promise<void> {
+    const index = this.items.findIndex((item) => item.pr === pr);
+    if (index < 0) throw new Error(`PR ${pr} is not in the queue.`);
+    const [entry] = this.items.splice(index, 1);
+    if (entry!.status === "in_progress") {
+      entry!.status = "pending";
+      entry!.attempts = Math.max(0, entry!.attempts - 1);
+    }
+    this.items.push(entry!);
+    await this.save();
+  }
+
   async markDone(pr: number): Promise<void> {
     const entry = this.find(pr);
     entry.status = "done";

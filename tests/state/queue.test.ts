@@ -194,6 +194,19 @@ describe("add", () => {
     expect(again.entries.map(({ title }) => title)).toEqual(["Renamed", undefined]);
   });
 
+  it("moves a deferred PR to the back, and gives back the attempt of one that was under way", async () => {
+    const queue = await queueOf(ref(1), ref(2), ref(3));
+    await queue.markStarted(1);
+    await queue.defer(1);
+    expect(queue.entries.map(({ pr, status, attempts }) => [pr, status, attempts])).toEqual([
+      [2, "pending", 0], [3, "pending", 0], [1, "pending", 0],
+    ]);
+    await queue.defer(2);
+    expect(queue.entries.map(({ pr }) => pr)).toEqual([3, 1, 2]);
+    expect((await queue.next())?.pr).toBe(3);
+    await expect(queue.defer(9)).rejects.toThrow("not in the queue");
+  });
+
   it("leaves a failed PR alone while its commits are unchanged", async () => {
     const queue = await queueOf(ref(1));
     await queue.markFailed(1, "no luck");
