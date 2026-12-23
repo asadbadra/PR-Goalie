@@ -7,7 +7,8 @@ import type { Receipt } from "../workflow/receipt.js";
 import type { LogEntry } from "./parse-log.js";
 import type { SetupItem } from "./setup.js";
 
-export type NightStatus = "none" | "running" | "paused" | "finished" | "stopped" | "stale";
+/** `watching`: the night is alive, every pull request has a verdict, and it waits for new commits. */
+export type NightStatus = "none" | "running" | "watching" | "paused" | "finished" | "stopped" | "stale";
 export type AgentState = "idle" | "working" | "waiting" | "blocked";
 export type StepStatus = "done" | "skipped" | "failed" | "current" | "pending";
 
@@ -128,7 +129,7 @@ function lastPausedUntil(entries: LogEntry[]): number | null {
 }
 
 function statusOf(input: SnapshotInput, lastBeatMs: number | null): NightStatus {
-  const { entries, night, now } = input;
+  const { entries, night, now, queue } = input;
   if (input.folder === null) return "none";
   const final = entries.at(-1);
   if (night?.finishedAt !== undefined || entries.some(({ kind }) => kind === "finished")) {
@@ -137,7 +138,10 @@ function statusOf(input: SnapshotInput, lastBeatMs: number | null): NightStatus 
   if (final?.kind === "note" && (final.fields.note ?? "").startsWith("stopped by ")) return "stopped";
   if (lastBeatMs === null || now - lastBeatMs > STALE_MS) return "stale";
   const until = night?.pausedUntil === undefined ? lastPausedUntil(entries) : Date.parse(night.pausedUntil);
-  return until !== null && until > now ? "paused" : "running";
+  if (until !== null && until > now) return "paused";
+  // Nothing in hand and nothing queued: every pull request has its verdict.
+  const isIdle = queue !== null && queue.every(({ status }) => status !== "pending" && status !== "in_progress");
+  return isIdle ? "watching" : "running";
 }
 
 const BANNERS: Partial<Record<NightStatus, string>> = {
@@ -311,8 +315,8 @@ export interface Hive {
   status: { word: string; tone: StatusTone; detail: string | null };
   /** The hero row. `lead` is shown in bold before `sub`. */
   hero: { eyebrow: string; title: string; lead: string | null; sub: string };
-  /** The run window: from the start to the deadline, and how far the night is. */
-  window: { start: string; end: string; percent: number; leftSec: number | null } | null;
+  /** Queue progress, such as "68 of 90 done". Null before there is a queue. */
+  progress: { done: number; total: number; percent: number; text: string } | null;
   kpis: Kpi[];
   /** The five bees on the curve, in order. The Queen is in `queen`. */
   bees: Bee[];
@@ -569,7 +573,7 @@ function agentsOf(
 ): AgentCard[] {
   const { entries, reportAt, now } = input;
   const segment = pr === null ? [] : segmentOf(entries, pr);
-  const isLive = status === "running" || status === "paused";
+  const isLive = status === "running" || status === "watching" || status === "paused";
   const inRepair = isLive && step === "repair";
   const handoffFrom = (from: string, among = entries) => last(among, (e) => e.step === "handoff" && e.fields.from === from);
   const diagnosed = handoffFrom("diagnoser", segment);
@@ -605,7 +609,7 @@ function agentsOf(
       state: fixerState,
       pr: fixerState === "idle" ? null : pr,
       reason: paused
-        ? `Repairs resume at ${iso(pausedUntil ?? now)}`
+        ? `Repairs resume at ${stamp(pausedUntil ?? now)}`
         : budgetBlocked && isLive ? "Repair budget used" : null,
       lastAction: lastTirion
         ? lastTirion.fields.result === "not-started"
@@ -633,7 +637,7 @@ function agentsOf(
       state: "idle",
       pr: null,
       reason: null,
-      lastAction: reportAt ? `Wrote the report at ${reportAt}` : null,
+      lastAction: reportAt ? `Wrote the report at ${stamp(Date.parse(reportAt))}` : null,
     },
   ];
 }
@@ -658,6 +662,7 @@ const ROOM_STATES: Record<AgentState, RoomState> = {
 const STATUS: Record<NightStatus, { word: string; tone: StatusTone }> = {
   none: { word: "No night yet", tone: "idle" },
   running: { word: "Working", tone: "ok" },
+  watching: { word: "Watching", tone: "ok" },
   paused: { word: "Paused", tone: "warn" },
   stale: { word: "No sign of life", tone: "bad" },
   stopped: { word: "Stopped", tone: "warn" },
@@ -689,7 +694,12 @@ const BUDGET_FIRST = /^repair budget used/;
 const ASIDE_SHOWN = ["conflicts", "gate", "guard-rule", "guard-reviewer", "budget", "builder", "other"];
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-const clock = (ms: number) => iso(ms).slice(11, 16);
+/**
+ * A time of day, and a date with a time, as markers. The server does not know the reader's time zone,
+ * so the page swaps each marker for the browser's local time.
+ */
+const clock = (ms: number) => `[[time:${iso(ms)}]]`;
+const stamp = (ms: number) => `[[datetime:${iso(ms)}]]`;
 
 export function durationText(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
@@ -718,14 +728,14 @@ function hiveOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive {
   const aside = asideOf(results, repo);
   const memory = memoryOf(snapshot);
   const mergeOrder =
-    night.status === "finished" && input.mergeOrder
+    (night.status === "finished" || night.status === "watching") && input.mergeOrder
       ? { ...describeMergeOrder(input.mergeOrder), order: input.mergeOrder.order }
       : null;
 
   return {
-    status: statusWordOf(snapshot),
-    hero: heroOf(snapshot, cells, bees),
-    window: windowOf(input, snapshot),
+    status: statusWordOf(snapshot, entries),
+    hero: heroOf(snapshot, cells, bees, pauseReasonOf(entries)),
+    progress: progressOf(snapshot, cells),
     kpis: kpisOf(cells, aside, bees, queue, current),
     bees,
     flight: flightOf(entries, current),
@@ -866,13 +876,22 @@ export function receiptOf(receipt: Receipt | undefined): CellDetail["receipt"] {
 
 const PAUSE_REASON = "Tirion's usage limit was reached or it is signed out";
 
-function statusWordOf({ night }: Omit<Snapshot, "hive">): Hive["status"] {
+/** Why repairs wait: the hourly limit says so in the log; otherwise it is Tirion's account. */
+function pauseReasonOf(entries: LogEntry[]): string {
+  const event = last(entries, ({ step }) => step === "repairs-paused");
+  return event?.fields.reason === "hourly repair limit"
+    ? "the hourly limit on Tirion runs was reached"
+    : PAUSE_REASON;
+}
+
+function statusWordOf({ night }: Omit<Snapshot, "hive">, entries: LogEntry[]): Hive["status"] {
   const { word, tone } = STATUS[night.status];
   const minutes = Math.floor((night.lastHeartbeatAgeSec ?? 0) / 60);
   const detail = {
     none: "No night has run in this folder yet.",
     running: null,
-    paused: `Until ${night.pausedUntil ? clock(Date.parse(night.pausedUntil)) : "later"} UTC: ${PAUSE_REASON}.`,
+    watching: "Every pull request has a verdict. Waiting for new commits.",
+    paused: `Until ${night.pausedUntil ? clock(Date.parse(night.pausedUntil)) : "later"}: ${pauseReasonOf(entries)}.`,
     stale: `No heartbeat for ${minutes} minutes.`,
     stopped: "Stopped by a signal. The same command carries on.",
     finished: null,
@@ -884,7 +903,7 @@ const ACTION: Partial<Record<BeeId, string>> = {
   scout: "is checking", nurse: "is diagnosing", builder: "is repairing", guard: "is reviewing",
 };
 
-function heroOf(snapshot: Omit<Snapshot, "hive">, cells: Cell[], bees: Bee[]): Hive["hero"] {
+function heroOf(snapshot: Omit<Snapshot, "hive">, cells: Cell[], bees: Bee[], reason: string): Hive["hero"] {
   const { night, current } = snapshot;
   const eyebrow = night.folder === null
     ? "PR Goalie"
@@ -901,7 +920,9 @@ function heroOf(snapshot: Omit<Snapshot, "hive">, cells: Cell[], bees: Bee[]): H
   const working = bees.find(({ state }) => state === "Working");
   switch (night.status) {
     case "paused":
-      return { eyebrow, title, lead: "Repairs paused", sub: `until ${night.pausedUntil ? clock(Date.parse(night.pausedUntil)) : "later"} UTC: ${PAUSE_REASON} · ${decision}.` };
+      return { eyebrow, title, lead: "Repairs paused", sub: `until ${night.pausedUntil ? clock(Date.parse(night.pausedUntil)) : "later"}: ${reason} · ${decision}.` };
+    case "watching":
+      return { eyebrow, title, lead: "Watching", sub: `every pull request has a verdict, waiting for new commits · ${decision}.` };
     case "stale":
       return { eyebrow, title, lead: "No sign of life", sub: `for ${minutes} minutes: the night may have stopped. Start it again to carry on · ${decision}.` };
     case "stopped":
@@ -915,13 +936,15 @@ function heroOf(snapshot: Omit<Snapshot, "hive">, cells: Cell[], bees: Bee[]): H
   }
 }
 
-function windowOf(input: SnapshotInput, { night }: Omit<Snapshot, "hive">): Hive["window"] {
-  if (night.startedAt === null || night.deadline === null) return null;
-  const start = Date.parse(night.startedAt);
-  const end = Date.parse(night.deadline);
-  const at = input.night?.finishedAt ? Date.parse(input.night.finishedAt) : input.now;
-  const percent = Math.round(Math.min(100, Math.max(0, ((at - start) / (end - start)) * 100)) * 10) / 10;
-  return { start: night.startedAt, end: night.deadline, percent, leftSec: night.timeLeftSec };
+/** How far the queue is: pull requests with a verdict out of all, with no mention of the night's length. */
+function progressOf({ night }: Omit<Snapshot, "hive">, cells: Cell[]): Hive["progress"] {
+  if (night.status === "none" || cells.length === 0) return null;
+  const done = cells.filter(({ state }) => state !== "now" && state !== "wait").length;
+  const percent = Math.round((done / cells.length) * 1000) / 10;
+  const allDone = done === cells.length;
+  let text = `${done} of ${cells.length} done`;
+  if (allDone) text = night.status === "watching" ? "All done · watching for changes" : "All done";
+  return { done, total: cells.length, percent, text };
 }
 
 function kpisOf(
@@ -1006,7 +1029,7 @@ function sentenceOf({ kind, step, pr, fields }: LogEntry): { who: string; text: 
         ? { who: HIVE.fixer.bee, text: `Could not start on #${pr}: ${fields.reason ?? ""}.` }
         : { who: HIVE.fixer.bee, text: `Tirion on #${pr} ${fields.result ?? ""}: ${fields.summary ?? ""}` };
     case "repairs-paused":
-      return { who: queen, text: `Paused repairs until ${fields.until ? clock(Date.parse(fields.until)) : "later"} UTC.` };
+      return { who: queen, text: `Paused repairs until ${fields.until ? clock(Date.parse(fields.until)) : "later"}${fields.reason ? `: ${fields.reason}` : ""}.` };
     case "repairs-resumed":
       return { who: queen, text: "Started repairs again." };
     case "lesson-stored":
@@ -1036,7 +1059,7 @@ function queenOf(
   queue: QueueItem[] | null,
 ): Hive["queen"] {
   const states: Record<NightStatus, string> = {
-    none: "Resting", running: "Leading", paused: "Waiting", stale: "Silent", stopped: "Resting", finished: "Resting",
+    none: "Resting", running: "Leading", watching: "Watching", paused: "Waiting", stale: "Silent", stopped: "Resting", finished: "Resting",
   };
   const latest = last(entries, ({ step }) => step === "handoff" || step === "verdict");
   let text = "Nothing has happened yet.";
@@ -1048,12 +1071,13 @@ function queenOf(
   }
   const next = queue?.find(({ status }) => status === "pending")?.pr;
   if (next !== undefined && snapshot.night.status !== "finished") text += ` Next in line: #${next}.`;
+  if (snapshot.night.status === "watching") text += " Every pull request has its verdict: watching for new commits.";
   return { name: hiveName("queen"), state: states[snapshot.night.status], text };
 }
 
 function roomsOf(snapshot: Omit<Snapshot, "hive">, entries: LogEntry[]): Room[] {
   const { current, night, counts, agents } = snapshot;
-  const isLive = night.status === "running" || night.status === "paused";
+  const isLive = night.status === "running" || night.status === "watching" || night.status === "paused";
   const since = current?.stepSeconds === null || current === null ? "" : ` · ${durationText(current.stepSeconds)}`;
   const room = (id: Exclude<Room["id"], "entrance">, state: RoomState, text: string): Room => {
     const { bee, role, room: name } = HIVE[id];
@@ -1104,8 +1128,8 @@ function roomsOf(snapshot: Omit<Snapshot, "hive">, entries: LogEntry[]): Room[] 
 function dancerOf(input: SnapshotInput, snapshot: Omit<Snapshot, "hive">): Hive["dancer"] {
   const { deadline } = snapshot.night;
   let text = "Writes the morning report when the night ends.";
-  if (input.reportAt) text = `Wrote the report at ${clock(Date.parse(input.reportAt))} UTC.`;
-  else if (deadline) text = `Will write the morning report at ${clock(Date.parse(deadline))} UTC.`;
+  if (input.reportAt) text = `Wrote the report at ${clock(Date.parse(input.reportAt))}.`;
+  else if (deadline) text = "Writes the morning report as soon as every pull request has a verdict.";
   return {
     name: hiveName("reporter"),
     text,
@@ -1187,17 +1211,17 @@ const FALLBACK_NOTE = /^(FALLBACK: |DRY RUN |The agents ran without a model)/;
 function reportButtonOf(input: SnapshotInput, { night }: Omit<Snapshot, "hive">): ReportView["button"] {
   const label = "Morning report";
   if (night.status === "none") return { label, tone: "off", enabled: false, title: "No night has run yet." };
-  if (night.status === "finished") {
+  // Ready as soon as the queue is empty, which is when the night is watching, not only at its end.
+  if (night.status === "finished" || night.status === "watching") {
     return input.reportAt
-      ? { label, tone: "gold", enabled: true, title: `Written at ${clock(Date.parse(input.reportAt))} UTC.` }
-      : { label, tone: "plain", enabled: true, title: "The night is over, but report.md is not written yet." };
+      ? { label, tone: "gold", enabled: true, title: `Written at ${clock(Date.parse(input.reportAt))}.` }
+      : { label, tone: "plain", enabled: true, title: "Every pull request has a verdict, but report.md is not written yet." };
   }
-  const due = night.deadline ? clock(Date.parse(night.deadline)) : null;
   return {
-    label: due ? `${label} · due ${due}` : label,
+    label,
     tone: "off",
     enabled: false,
-    title: `${due ? `The Dancer writes it at ${due} UTC.` : "The Dancer writes it when the night ends."} Shift-click for a preview so far.`,
+    title: "Ready once every pull request has a verdict. Shift-click for a preview so far.",
   };
 }
 
@@ -1225,7 +1249,6 @@ function reportOf(
 
   const started = night.startedAt ? Date.parse(night.startedAt) : null;
   const finished = input.night?.finishedAt ? Date.parse(input.night.finishedAt) : null;
-  const stamp = (ms: number) => `${iso(ms).slice(0, 10)} ${clock(ms)} UTC`;
   const flaky = input.entries
     .filter(({ step }) => step === "flaky")
     .map(({ pr, fields }) => `#${pr} ${fields.check ?? "a check"} (${fields.result ?? "flaky"})`);
@@ -1243,7 +1266,7 @@ function reportOf(
 
   return {
     button: reportButtonOf(input, snapshot),
-    final: night.status === "finished",
+    final: night.status === "finished" || night.status === "watching",
     link: input.reportAt ? "/report.md" : null,
     headline: {
       date: night.folder,

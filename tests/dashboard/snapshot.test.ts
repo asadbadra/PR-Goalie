@@ -128,7 +128,7 @@ describe("other states of a night", () => {
     expect(snapshot.night.banner).toContain(until);
     expect(agent(snapshot, "fixer")).toMatchObject({
       state: "blocked",
-      reason: `Repairs resume at ${until}`,
+      reason: `Repairs resume at [[datetime:${until}]]`,
     });
     expect(snapshot.blocked.map(({ kind, active, until: at }) => [kind, active, at])).toEqual([
       ["tirion-paused", true, until],
@@ -369,7 +369,7 @@ describe("what needs attention", () => {
 
   it("notes the report once it exists", () => {
     const snapshot = buildSnapshot(input({ reportAt: "2026-12-21T21:09:00.000Z" }));
-    expect(agent(snapshot, "reporter").lastAction).toBe("Wrote the report at 2026-12-21T21:09:00.000Z");
+    expect(agent(snapshot, "reporter").lastAction).toBe("Wrote the report at [[datetime:2026-12-21T21:09:00.000Z]]");
   });
 
   it("marks the steps of a pull request that was finished, skipped or failed", () => {

@@ -33,6 +33,10 @@ const view = {
   reachable: true,
   /** The report has opened by itself once on this page. */
   reportOpened: false,
+  /** The receipt of the pull request shown stays open while the page redraws. */
+  receiptOpen: false,
+  /** The address's #pr, #report and #tab were applied once. */
+  hashApplied: false,
   /** The report closed to show a receipt, which takes the focus instead of the button. */
   receiptFocus: false,
 };
@@ -79,7 +83,28 @@ function leadText(lead, text) {
   return nodes;
 }
 
-const clock = (iso) => (iso ? new Date(iso).toISOString().slice(11, 16) : "");
+/** Times are the browser's own: the server sends markers and ISO strings, never a time zone. */
+const clock = (iso) =>
+  iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+
+const TIME_MARK = /\[\[(time|datetime):([^\]]+)\]\]/g;
+function localTime(kind, iso) {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return iso;
+  return kind === "time"
+    ? at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : at.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** Swaps every time marker in the snapshot's text for the local time. */
+function localize(value) {
+  if (typeof value === "string") return value.replace(TIME_MARK, (_, kind, iso) => localTime(kind, iso));
+  if (Array.isArray(value)) return value.map(localize);
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, localize(item)]));
+  }
+  return value;
+}
 function duration(seconds) {
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return `${s}s`;
@@ -116,17 +141,12 @@ function drawTop(snapshot) {
   $("heroTitle").textContent = hive.hero.title;
   $("heroSub").replaceChildren(...leadText(hive.hero.lead, hive.hero.sub));
 
-  const run = hive.window;
-  $("nightBox").hidden = run === null;
-  if (run) {
-    let left = "";
-    if (run.leftSec !== null) left = run.leftSec > 0 ? `${duration(run.leftSec)} left` : "Time is up";
-    $("nightLeft").textContent = left;
-    $("nightFill").style.width = `${run.percent}%`;
-    $("nightPin").style.left = `${run.percent}%`;
-    $("nightStart").textContent = clock(run.start);
-    $("nightNow").textContent = night.status === "finished" ? "finished" : `${clock(snapshot.generatedAt)} now`;
-    $("nightEnd").textContent = `${clock(run.end)} report`;
+  const progress = hive.progress;
+  $("nightBox").hidden = progress === null;
+  if (progress) {
+    $("nightLeft").textContent = progress.text;
+    $("nightFill").style.width = `${progress.percent}%`;
+    $("nightTrack").setAttribute("aria-label", progress.text);
   }
 }
 
@@ -376,6 +396,10 @@ function drawInspector(snapshot) {
 
   if (detail.receipt) {
     const box = el("details", "receipt");
+    box.open = view.receiptOpen;
+    box.addEventListener("toggle", () => {
+      view.receiptOpen = box.open;
+    });
     box.append(el("summary", "", "Receipt"));
     const list = el("dl");
     for (const [label, value] of detail.receipt.rows) list.append(el("dt", "", label), el("dd", "", value));
@@ -494,7 +518,7 @@ function drawActivity(snapshot) {
 
   const card = el("div", "rule-card");
   card.style.marginTop = "12px";
-  card.append(el("span", "rule-src", dancer.reportDue ? clock(dancer.reportDue) : "Report"));
+  card.append(el("span", "rule-src", "Report"));
   const body = el("div");
   const [name, role] = dancer.name.split(" · ");
   body.append(el("strong", "", `${name} · ${role ?? ""}`));
@@ -568,10 +592,9 @@ function selectTab(name, focus) {
 // ── footer ──
 function drawFooter(snapshot) {
   const { night, hive } = snapshot;
-  $("footLeft").textContent = `PR Goalie snapshot · ${clock(snapshot.generatedAt)} UTC${night.folder ? ` · night ${night.folder}` : ""}`;
+  $("footLeft").textContent = `PR Goalie snapshot · ${clock(snapshot.generatedAt)}${night.folder ? ` · night ${night.folder}` : ""}`;
   const parts = [];
   if (night.lastHeartbeatAgeSec !== null) parts.push(`Last heartbeat ${duration(night.lastHeartbeatAgeSec)} ago`);
-  if (hive.dancer.reportDue && !hive.dancer.reportLink) parts.push(`Morning report due at ${clock(hive.dancer.reportDue)} UTC`);
   if (hive.status.detail) parts.push(hive.status.detail);
   $("footRight").textContent = parts.join(" · ");
 }
@@ -737,6 +760,7 @@ function openReport() {
   drawReport(view.latest, mayAnimate());
   if (!dialog.open) dialog.showModal();
   $("reportClose").focus();
+  syncHash();
 }
 
 /** Once for each night, the first time it is seen finished. */
@@ -772,6 +796,10 @@ function draw(snapshot) {
   drawActivity(snapshot);
   drawHealth(snapshot);
   drawFooter(snapshot);
+  if (!view.hashApplied) {
+    view.hashApplied = true;
+    applyHash(true);
+  }
 }
 
 function drawMotion() {
@@ -808,6 +836,7 @@ $("reportDialog").addEventListener("close", () => {
   countFrame = null;
   if (view.receiptFocus) view.receiptFocus = false;
   else $("btnReport").focus();
+  syncHash();
 });
 
 $("reportDialog").addEventListener("click", (event) => {
@@ -815,9 +844,8 @@ $("reportDialog").addEventListener("click", (event) => {
   if (!target) return;
   view.receiptFocus = true;
   $("reportDialog").close();
-  inspect(Number(target.dataset.receipt));
+  inspect(Number(target.dataset.receipt), { receipt: true });
   const receipt = document.querySelector("#inspCard details.receipt");
-  if (receipt) receipt.open = true;
   const card = $("inspCard");
   card.scrollIntoView({ behavior: mayAnimate() ? "smooth" : "auto", block: "center" });
   (receipt?.querySelector("summary") ?? card).focus?.();
@@ -828,12 +856,50 @@ $("prFilter").addEventListener("change", (event) => {
   if (view.latest) drawComb(view.latest);
 });
 
-function inspect(pr) {
+function inspect(pr, { receipt = false } = {}) {
   view.selected = pr;
+  view.receiptOpen = receipt;
+  syncHash();
   if (!view.latest) return;
   drawInspector(view.latest);
   drawComb(view.latest);
 }
+
+// ── deep links: #pr=<number>, #report, #tab=activity|health ──
+
+/** The address as the view stands, so that it can be copied. Set without a history entry. */
+function syncHash() {
+  const parts = [];
+  if (view.selected !== null) parts.push(`pr=${view.selected}`);
+  if (view.tab !== "needs") parts.push(`tab=${view.tab}`);
+  if ($("reportDialog").open) parts.push("report");
+  const hash = parts.length > 0 ? `#${parts.join("&")}` : `${location.pathname}${location.search}`;
+  history.replaceState(null, "", hash);
+}
+
+/** Opens the views the address names. With `first` false it also closes the report when it is gone. */
+function applyHash(first) {
+  if (!view.latest) return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const tab = params.get("tab");
+  if (TABS.includes(tab)) selectTab(tab, false);
+  const pr = Number(params.get("pr"));
+  if (params.has("pr") && view.latest.hive.details.some((one) => one.pr === pr)) inspect(pr, { receipt: true });
+  if (params.has("report")) {
+    // Seen: the one-time opening at the end of the night would only repeat it.
+    if (!$("reportDialog").open) openReport();
+  } else if (!first && $("reportDialog").open) {
+    $("reportDialog").close();
+  }
+}
+
+/** A tab the user chose by hand: it goes into the address too. */
+function chooseTab(name, focus) {
+  selectTab(name, focus);
+  syncHash();
+}
+
+window.addEventListener("hashchange", () => applyHash(false));
 
 function chooseBee(id) {
   view.bee = id;
@@ -852,7 +918,7 @@ document.addEventListener("click", (event) => {
   const bee = target.closest("[data-bee]");
   if (bee) return chooseBee(bee.dataset.bee);
   const tab = target.closest("[data-subtab]");
-  if (tab) return selectTab(tab.dataset.subtab, false);
+  if (tab) return chooseTab(tab.dataset.subtab, false);
   const kpi = target.closest("[data-kpi-filter]");
   if (kpi) {
     view.filter = kpi.dataset.kpiFilter;
@@ -874,7 +940,7 @@ document.querySelector(".subtabs").addEventListener("keydown", (event) => {
   const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: TABS.length - 1 }[event.key];
   if (next === undefined) return;
   event.preventDefault();
-  selectTab(TABS[(next + TABS.length) % TABS.length], true);
+  chooseTab(TABS[(next + TABS.length) % TABS.length], true);
 });
 
 document.addEventListener("visibilitychange", syncLoop);
@@ -892,7 +958,7 @@ async function poll() {
   try {
     const response = await fetch("/api/snapshot", { cache: "no-store" });
     if (!response.ok) throw new Error(`status ${response.status}`);
-    draw(await response.json());
+    draw(localize(await response.json()));
     if (!view.reachable) toast("The dashboard server answers again");
     view.reachable = true;
   } catch {

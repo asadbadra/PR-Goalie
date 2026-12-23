@@ -9,6 +9,8 @@ import type { Receipt } from "../../src/workflow/receipt.js";
 import { input, logOf, night, results, stamp, T0, withLog } from "./fixture.js";
 
 const hiveOf = (...changes: Parameters<typeof input>) => buildSnapshot(input(...changes)).hive;
+/** The marker the server sends for a time of day on the night's date; the page makes it local. */
+const at = (time: string) => `[[time:2026-12-21T${time}:00.000Z]]`;
 const hero = (hive: ReturnType<typeof hiveOf>) => `${hive.hero.title} | [${hive.hero.lead ?? ""}] ${hive.hero.sub}`;
 
 const human = (pr: number, reason: string): PrResult => ({
@@ -53,9 +55,9 @@ describe("the status and the hero", () => {
   it("says why and until when for a paused night", () => {
     const until = new Date(T0 + 900_000).toISOString();
     const hive = hiveOf({ ...withLog([592, "heartbeat pending=2"]), night: { ...night, pausedUntil: until } });
-    expect(hive.status).toMatchObject({ word: "Paused until 21:15", tone: "warn" });
-    expect(hive.status.detail).toMatch(/^Until 21:15 UTC: Tirion's usage limit/);
-    expect(hero(hive)).toMatch(/^2 of 5 PRs processed \| \[Repairs paused\] until 21:15 UTC: Tirion's usage limit/);
+    expect(hive.status).toMatchObject({ word: `Paused until ${at("21:15")}`, tone: "warn" });
+    expect(hive.status.detail).toMatch(/^Until \[\[time:[^\]]+\]\]: Tirion's usage limit/);
+    expect(hero(hive)).toContain(`[Repairs paused] until ${at("21:15")}: Tirion's usage limit`);
   });
 
   it("speaks of a stale night, a finished one and a stopped one", () => {
@@ -74,22 +76,57 @@ describe("the status and the hero", () => {
     const none = hiveOf({ entries: [], results: [], queue: null, night: null, folder: null });
     expect(none.status).toMatchObject({ word: "No night yet", tone: "idle" });
     expect(none.hero).toMatchObject({ eyebrow: "PR Goalie", title: "No night yet", lead: null });
-    expect(none.window).toBeNull();
+    expect(none.progress).toBeNull();
     expect(none.flight).toBeNull();
     const empty = hiveOf({
       results: [], queue: [], now: T0 + 30_000, entries: parseLog(logOf([0, "started queued=0"], [5, "heartbeat"])),
     });
-    expect(hero(empty)).toBe("No pull requests yet | [] Between pull requests · nothing needs your decision.");
+    expect(hero(empty)).toBe("No pull requests yet | [Watching] every pull request has a verdict, waiting for new commits · nothing needs your decision.");
   });
 });
 
-describe("the run window and the KPI cards", () => {
-  it("places now between the start and the deadline", () => {
-    const run = hiveOf().window!;
-    expect(run.end).toBe("2026-12-22T03:00:00.000Z");
-    expect(run.percent).toBeGreaterThan(0);
-    expect(run.percent).toBeLessThan(100);
-    expect(run.leftSec).toBeGreaterThan(0);
+describe("watching", () => {
+  const idle = { queue: [{ pr: 1, status: "done" }, { pr: 2, status: "done" }] };
+
+  it("is the status when every pull request has a verdict and the night is alive", () => {
+    const hive = hiveOf(idle);
+    expect(hive.status).toMatchObject({ word: "Watching", tone: "ok" });
+    expect(hero(hive)).toBe("2 of 2 PRs processed | [Watching] every pull request has a verdict, waiting for new commits · nothing needs your decision.");
+    expect(hive.bees.filter(({ state }) => state === "Working")).toEqual([]);
+    expect(hive.queen).toMatchObject({ state: "Watching" });
+    expect(hive.report.button).toMatchObject({ enabled: true, tone: "plain" });
+    expect(hive.report.final).toBe(true);
+  });
+
+  it("has the report button gold once report.md exists, even before the night's end", () => {
+    const hive = hiveOf({ ...idle, reportAt: "2026-12-21T21:09:00.000Z" });
+    expect(hive.report.button).toMatchObject({ tone: "gold", enabled: true });
+    expect(hive.report.link).toBe("/report.md");
+    expect(JSON.stringify(hive.report.button)).not.toMatch(/UTC/);
+  });
+
+  it("is Working while something is queued or in hand", () => {
+    expect(hiveOf().status.word).toBe("Working");
+    expect(hiveOf({ queue: [{ pr: 1, status: "done" }, { pr: 2, status: "pending" }] }).status.word).toBe("Working");
+  });
+
+  it("stays Paused while repairs wait, with the reason from the log", () => {
+    const until = new Date(T0 + 900_000).toISOString();
+    const hive = hiveOf({
+      ...withLog([592, `pr=2 step=repairs-paused until=${until} reason="hourly repair limit" waiting=2`]),
+      ...idle,
+    });
+    expect(hive.status.tone).toBe("warn");
+    expect(hive.status.detail).toContain("the hourly limit on Tirion runs was reached");
+  });
+});
+
+describe("the queue progress and the KPI cards", () => {
+  it("counts the pull requests with a verdict, and never names the night's length", () => {
+    expect(hiveOf().progress).toEqual({ done: 2, total: 5, percent: 40, text: "2 of 5 done" });
+    const all = hiveOf({ queue: [{ pr: 1, status: "done" }, { pr: 2, status: "done" }], results });
+    expect(all.progress?.text).toBe("All done · watching for changes");
+    expect(JSON.stringify(all.progress)).not.toMatch(/hour|left|deadline/i);
   });
 
   it("counts the four cards, with the two biggest reasons and the next in line", () => {
@@ -120,7 +157,7 @@ describe("the stage", () => {
       "guard Guard Reviewer Waiting",
       "dancer Dancer Reporter Resting",
     ]);
-    expect(hiveOf().bees[4]?.text).toBe("Will write the morning report at 03:00 UTC.");
+    expect(hiveOf().bees[4]?.text).toBe("Writes the morning report as soon as every pull request has a verdict.");
   });
 
   it("has no bee at work and nothing in flight once the night has finished", () => {
@@ -169,7 +206,7 @@ describe("the activity", () => {
     expect(texts).toEqual([
       "Queen: Gave #3 its verdict: needs-human.",
       "Hive memory: Learned from #3: keep tests",
-      "Queen: Paused repairs until 21:15 UTC.",
+      `Queen: Paused repairs until ${at("21:15")}.`,
       "Builder: Could not start on #3: signed-out.",
       "Guard: Refused the repair of #3: test-deleted.",
     ]);
@@ -295,7 +332,7 @@ describe("the colony", () => {
     expect(scouting.rooms[1]).toMatchObject({ state: "Working", text: "On #4: the Check step · 10 s" });
     const until = new Date(T0 + 900_000).toISOString();
     const paused = hiveOf({ ...withLog([592, "heartbeat"]), night: { ...night, pausedUntil: until } });
-    expect(paused.rooms[3]).toMatchObject({ state: "Blocked", text: `Repairs resume at ${until}` });
+    expect(paused.rooms[3]).toMatchObject({ state: "Blocked", text: `Repairs resume at [[datetime:${until}]]` });
     const empty = hiveOf({ entries: parseLog(logOf([0, "started queued=0"], [5, "heartbeat"])), queue: [] });
     expect(empty.rooms[1]?.text).toBe("Nothing brought in yet.");
     expect(empty.rooms[0]?.state).toBe("Resting");
@@ -304,12 +341,12 @@ describe("the colony", () => {
   it("has the Dancer say when the report is due, and link it once it exists", () => {
     expect(hiveOf().dancer).toEqual({
       name: "Dancer · Reporter",
-      text: "Will write the morning report at 03:00 UTC.",
+      text: "Writes the morning report as soon as every pull request has a verdict.",
       reportDue: "2026-12-22T03:00:00.000Z",
       reportLink: null,
     });
     const written = hiveOf({ reportAt: "2026-12-21T21:09:00.000Z" }).dancer;
-    expect(written).toMatchObject({ text: "Wrote the report at 21:09 UTC.", reportLink: "/report.md" });
+    expect(written).toMatchObject({ text: `Wrote the report at ${at("21:09")}.`, reportLink: "/report.md" });
     const none = hiveOf({ entries: [], night: null, folder: null }).dancer;
     expect(none.text).toBe("Writes the morning report when the night ends.");
   });
@@ -448,10 +485,10 @@ describe("the morning report", () => {
   it("keeps its button off while the night runs, and says when the report is due", () => {
     const { button, final, link } = hiveOf().report;
     expect(button).toEqual({
-      label: "Morning report · due 03:00",
+      label: "Morning report",
       tone: "off",
       enabled: false,
-      title: "The Dancer writes it at 03:00 UTC. Shift-click for a preview so far.",
+      title: "Ready once every pull request has a verdict. Shift-click for a preview so far.",
     });
     expect(final).toBe(false);
     expect(link).toBeNull();
@@ -461,7 +498,7 @@ describe("the morning report", () => {
 
   it("turns the button gold once the night has finished and the report is written", () => {
     const written = hiveOf({ ...finishedNight, reportAt: "2026-12-21T21:09:00.000Z" }).report;
-    expect(written.button).toEqual({ label: "Morning report", tone: "gold", enabled: true, title: "Written at 21:09 UTC." });
+    expect(written.button).toEqual({ label: "Morning report", tone: "gold", enabled: true, title: `Written at ${at("21:09")}.` });
     expect(written).toMatchObject({ final: true, link: "/report.md" });
     const unwritten = hiveOf(finishedNight).report;
     expect(unwritten.button).toMatchObject({ tone: "plain", enabled: true });
@@ -517,7 +554,7 @@ describe("the morning report", () => {
     const numbers = (hive: ReturnType<typeof hiveOf>) =>
       Object.fromEntries(hive.report.numbers.map(({ label, value }) => [label, value]));
     expect(numbers(hiveOf())).toEqual({
-      Started: "2026-12-21 21:00 UTC",
+      Started: "[[datetime:2026-12-21T21:00:00.000Z]]",
       Ended: "still running",
       Duration: "10 min",
       Restarts: "0",
@@ -538,7 +575,7 @@ describe("the morning report", () => {
       logCheck: { lines: 30, chained: true, intact: true, firstBad: null } as ChainCheck,
     });
     expect(numbers(busy)).toMatchObject({
-      Ended: "2026-12-21 21:10 UTC",
+      Ended: "[[datetime:2026-12-21T21:10:00.000Z]]",
       Duration: "10 min",
       Restarts: "1",
       "Flaky checks": "#3 lint (failed 1 of 3 runs)",
