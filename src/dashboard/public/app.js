@@ -636,7 +636,7 @@ function countUp(nodes) {
   if (countFrame !== null) cancelAnimationFrame(countFrame);
   const start = performance.now();
   const step = (now) => {
-    const t = Math.min(1, (now - start) / 700);
+    const t = Math.max(0, Math.min(1, (now - start) / 700));
     const eased = 1 - Math.pow(1 - t, 3);
     for (const node of nodes) node.textContent = String(Math.round(Number(node.dataset.value) * eased));
     countFrame = t < 1 ? requestAnimationFrame(step) : null;
@@ -754,6 +754,12 @@ function drawReport(snapshot, animate) {
   if (animate) countUp(numbers);
 }
 
+/** True when the page was opened at an address that names a pull request or a tab. */
+const ASKED_FOR_A_VIEW = (() => {
+  const asked = new URLSearchParams(location.hash.slice(1));
+  return asked.has("pr") || asked.has("tab");
+})();
+
 function openReport() {
   if (!view.latest) return;
   const dialog = $("reportDialog");
@@ -767,6 +773,8 @@ function openReport() {
 function maybeOpenReport(snapshot) {
   const { report } = snapshot.hive;
   if (!report.final || $("reportDialog").open) return;
+  // An address that names a pull request or a tab asked for that view, not for the report.
+  if (ASKED_FOR_A_VIEW) return;
   const key = `${REPORT_SEEN}${snapshot.night.folder ?? ""}`;
   try {
     if (sessionStorage.getItem(key)) return;
