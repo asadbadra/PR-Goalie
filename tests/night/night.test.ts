@@ -92,6 +92,7 @@ function setup(mainFiles: Record<string, string> = { "docs.md": "docs\n" }) {
       clock.now += ms;
       duringSleep.shift()?.();
     },
+    retryWait: async () => undefined,
     stateDir: join(target.dir, "state"),
     runsDir: join(target.dir, "runs"),
   } satisfies NightDeps;

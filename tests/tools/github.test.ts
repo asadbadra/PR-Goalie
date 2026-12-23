@@ -16,6 +16,8 @@ interface Call {
  */
 function setup(replies: Record<string, unknown>) {
   const calls: Call[] = [];
+  const waits: number[] = [];
+  const notes: string[] = [];
   const github = createGitHub(async (args, input) => {
     const command = args.join(" ");
     calls.push(input === undefined ? { command } : { command, input: JSON.parse(input) });
@@ -24,10 +26,31 @@ function setup(replies: Record<string, unknown>) {
     const reply = replies[key];
     if (reply instanceof Error) throw reply;
     return typeof reply === "string" ? reply : JSON.stringify(reply);
+  }, {
+    wait: async (seconds) => {
+      waits.push(seconds);
+    },
+    note: (message) => notes.push(message),
   });
   /** The calls that change something on GitHub. */
   const writes = () => calls.filter(({ command }) => /--method|label create/.test(command));
-  return { github, calls, writes };
+  return { github, calls, writes, waits, notes };
+}
+
+/** A GitHub whose `gh` fails `failures` times with a momentary error, then answers `reply`. */
+function momentary(failures: number, reply: unknown, message = "ECONNRESET") {
+  let count = 0;
+  const waits: number[] = [];
+  const notes: string[] = [];
+  const github = createGitHub(
+    async () => {
+      count += 1;
+      if (count <= failures) throw new Error(message);
+      return JSON.stringify(reply);
+    },
+    { wait: async (seconds) => void waits.push(seconds), note: (text) => notes.push(text) },
+  );
+  return { github, waits, notes, attempts: () => count };
 }
 
 describe("listOpenPrs", () => {
@@ -236,9 +259,49 @@ describe("failures", () => {
   });
 
   it("names the operation and the pull request when gh itself fails", async () => {
-    const { github } = setup({ api: new Error("HTTP 502") });
+    const { github, waits } = setup({ api: new Error("HTTP 502") });
     await expect(github.setVerdictLabel(REPO, 7, "ready")).rejects.toThrow(
       "Could not set the ready label on owner/name#7: HTTP 502",
     );
+    expect(waits).toEqual([10, 30, 90]);
+  });
+
+  it("names the operation at once when the error is not a momentary one", async () => {
+    const { github, waits, notes, calls } = setup({ api: new Error("HTTP 404 Not Found") });
+    await expect(github.setVerdictLabel(REPO, 7, "ready")).rejects.toThrow("Could not set the ready label");
+    expect(waits).toEqual([]);
+    expect(notes).toEqual([]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("tries a momentary failure again after 10, 30 and 90 seconds, logging each, and then succeeds", async () => {
+    const { github, waits, notes } = momentary(3, { sha: "abc" });
+    expect(await github.getMainSha(REPO)).toBe("abc");
+    expect(waits).toEqual([10, 30, 90]);
+    expect(notes).toHaveLength(3);
+    expect(notes[0]).toContain("trying again in 10 s, retry 1 of 3");
+    expect(notes[2]).toContain("trying again in 90 s, retry 3 of 3");
+  });
+
+  it("gives up after the third retry, naming the operation", async () => {
+    const { github, waits, attempts } = momentary(4, { sha: "abc" });
+    await expect(github.getMainSha(REPO)).rejects.toThrow("Could not read the main commit of owner/name: ECONNRESET");
+    expect(waits).toEqual([10, 30, 90]);
+    expect(attempts()).toBe(4);
+  });
+
+  it.each(["HTTP 503", "read tcp: i/o timeout", "dial tcp: lookup api.github.com: EAI_AGAIN", "could not resolve host: github.com"])(
+    "counts %j as momentary",
+    async (message) => {
+      const { github, waits } = momentary(1, { sha: "abc" }, message);
+      await github.getMainSha(REPO);
+      expect(waits).toEqual([10]);
+    },
+  );
+
+  it("reads the tree of a commit", async () => {
+    const { github, calls } = setup({ "api repos/owner/name/git/commits/abc": { tree: { sha: "tree1" } } });
+    expect(await github.getTreeSha(REPO, "abc")).toBe("tree1");
+    expect(calls).toHaveLength(1);
   });
 });

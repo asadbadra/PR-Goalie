@@ -75,6 +75,59 @@ describe("waitForAnalysis", () => {
     expect(requests).toHaveLength(2);
   });
 
+  it("accepts the analysis of another commit with the same tree", async () => {
+    const { client, requests } = setup([analyses({ key: "7", sha: "old" })]);
+    const sameContent = vi.fn(async () => true);
+    expect(await client.waitForAnalysis(PROJECT, 7, HEAD, { sameContent })).toMatchObject({ status: "analysed" });
+    expect(sameContent).toHaveBeenCalledWith("old");
+    expect(requests).toHaveLength(1);
+  });
+
+  it("does not accept another commit with a different tree", async () => {
+    const { client } = setup([analyses({ key: "7", sha: "old" })]);
+    const result = await client.waitForAnalysis(PROJECT, 7, HEAD, { pollSec: 20, timeoutSec: 50, sameContent: async () => false });
+    expect(result).toEqual({ status: "timeout" });
+  });
+
+  it("counts a comparison that fails as a different tree", async () => {
+    const { client } = setup([analyses({ key: "7", sha: "old" })]);
+    const result = await client.waitForAnalysis(PROJECT, 7, HEAD, {
+      pollSec: 20,
+      timeoutSec: 50,
+      sameContent: async () => {
+        throw new Error("HTTP 404");
+      },
+    });
+    expect(result).toEqual({ status: "timeout" });
+  });
+
+  it("asks for the comparison once for each commit", async () => {
+    const { client } = setup([
+      analyses({ key: "7", sha: "old" }),
+      analyses({ key: "7", sha: "old" }),
+      analyses({ key: "7", sha: "newer" }),
+      analyses({ key: "7", sha: "newer" }),
+    ]);
+    const asked: string[] = [];
+    const result = await client.waitForAnalysis(PROJECT, 7, HEAD, {
+      pollSec: 20,
+      timeoutSec: 70,
+      sameContent: async (sha) => {
+        asked.push(sha);
+        return false;
+      },
+    });
+    expect(result).toEqual({ status: "timeout" });
+    expect(asked).toEqual(["old", "newer"]);
+  });
+
+  it("does not compare when the analysis names the commit itself", async () => {
+    const { client } = setup([analyses({ key: "7", sha: HEAD })]);
+    const sameContent = vi.fn(async () => false);
+    await client.waitForAnalysis(PROJECT, 7, HEAD, { sameContent });
+    expect(sameContent).not.toHaveBeenCalled();
+  });
+
   it("returns a timeout, without sleeping past it", async () => {
     const { client, sleeps } = setup([analyses({ key: "7", sha: "old" })]);
     const result = await client.waitForAnalysis(PROJECT, 7, HEAD, { pollSec: 20, timeoutSec: 50 });

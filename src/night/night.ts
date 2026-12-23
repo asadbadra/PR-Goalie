@@ -41,6 +41,8 @@ export interface NightDeps {
   sleep?: (ms: number) => Promise<unknown>;
   stateDir?: string;
   runsDir?: string;
+  /** Waits before GitHub is tried again after a momentary failure. Default: really waits. */
+  retryWait?: (seconds: number) => Promise<unknown>;
   /** Whether the tirion program is on PATH. Default true; the command line looks. */
   tirionAvailable?: boolean;
 }
@@ -107,7 +109,10 @@ export async function openNight(settings: Settings, deps: NightDeps = {}): Promi
   // In the report's first line and in every comment. Unset on a night with everything set up.
   const notice = [NOTICES[settings.tirion], ...fallbacks].filter(Boolean).join(" ") || undefined;
   const stopping = new AbortController();
-  const github = createGitHub(guardGh(repo, deps.gh ?? runGh));
+  const github = createGitHub(guardGh(repo, deps.gh ?? runGh), {
+    wait: deps.retryWait,
+    note: (message) => log.note(message),
+  });
   const repoUrl = urlOf(repo);
   const mainOptions: MainBranchOptions = {
     repo, repoUrl, stateDir, redact, checkout: join(workdir, "main"),

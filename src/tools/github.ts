@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { isRecord } from "../scout/files.js";
@@ -28,6 +29,8 @@ export interface GitHub {
   listOpenPrs(repo: string): Promise<OpenPr[]>;
   /** The current commit of the default branch. */
   getMainSha(repo: string): Promise<string>;
+  /** The tree of a commit: two commits with the same tree have the same files. */
+  getTreeSha(repo: string, sha: string): Promise<string>;
   /** Creates the crew's comment for `marker`, or edits it when it exists. */
   upsertComment(repo: string, pr: number, marker: string, body: string): Promise<void>;
   /** Leaves the pull request with this verdict's label and no other crew label. */
@@ -76,7 +79,37 @@ export const runGh: GhRunner = (args, input = "") =>
     child.stdin?.end(input);
   });
 
-export function createGitHub(run: GhRunner = runGh): GitHub {
+export interface RetryOptions {
+  /** Waits this many seconds. Tests replace it, so that they do not really wait. */
+  wait?: (seconds: number) => Promise<unknown>;
+  /** Told about each retry, for the log. */
+  note?: (message: string) => void;
+}
+
+export function createGitHub(
+  run: GhRunner = runGh,
+  { wait = (seconds) => delay(seconds * 1000), note }: RetryOptions = {},
+): GitHub {
+  /**
+   * Runs one operation, so that any failure inside it says what the crew was doing. A failure that looks
+   * like GitHub or the network being away for a moment is tried again, after 10, 30 and 90 seconds.
+   */
+  async function named<T>(operation: string, work: () => Promise<T>): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await work();
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        const waitSec = RETRY_WAITS_SEC[attempt];
+        if (waitSec === undefined || !TRANSIENT.test(reason)) {
+          throw new Error(`Could not ${operation}: ${reason}`, { cause: error });
+        }
+        note?.(`github: could not ${operation} (${reason.slice(0, 120)}); trying again in ${waitSec} s, retry ${attempt + 1} of ${RETRY_WAITS_SEC.length}`);
+        await wait(waitSec);
+      }
+    }
+  }
+
   async function readJson(args: string[]): Promise<unknown> {
     return parseJson(await run(args));
   }
@@ -130,6 +163,12 @@ export function createGitHub(run: GhRunner = runGh): GitHub {
         textOf(asRecord(await readJson(["api", `repos/${repo}/commits/HEAD`])), "sha"),
       ),
 
+    getTreeSha: (repo, sha) =>
+      named(`read the tree of ${sha} in ${repo}`, async () => {
+        const commit = asRecord(await readJson(["api", `repos/${repo}/git/commits/${sha}`]));
+        return textOf(asRecord(commit.tree), "sha");
+      }),
+
     upsertComment: (repo, pr, marker, body) =>
       named(`write the ${marker} comment on ${repo}#${pr}`, async () => {
         const tag = `<!-- pr-goalie:${marker} -->`;
@@ -181,15 +220,11 @@ export function createGitHub(run: GhRunner = runGh): GitHub {
   };
 }
 
-/** Runs one operation, so that any failure inside it says what the crew was doing. */
-async function named<T>(operation: string, work: () => Promise<T>): Promise<T> {
-  try {
-    return await work();
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Could not ${operation}: ${reason}`, { cause: error });
-  }
-}
+// GitHub or the network failing for a moment. Every operation here can be done again safely: each one
+// looks at what is there before it writes.
+const TRANSIENT =
+  /HTTP 50[0234]|No server is currently available|timed? ?out|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|could not resolve host|connection (reset|refused)|TLS handshake|unexpected EOF/i;
+const RETRY_WAITS_SEC = [10, 30, 90];
 
 function labelFor(verdict: string): string {
   return `nightshift:${verdict}`;

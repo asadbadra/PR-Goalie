@@ -46,7 +46,15 @@ export interface SonarClient {
     projectKey: string,
     pr: number,
     headSha: string,
-    options?: { pollSec?: number; timeoutSec?: number },
+    options?: {
+      pollSec?: number;
+      timeoutSec?: number;
+      /**
+       * Whether another commit has the same files as `headSha`. SonarQube keeps naming the earlier
+       * commit when a new push changes no file, so an analysis of that one is an analysis of this one.
+       */
+      sameContent?: (analysedSha: string) => Promise<boolean>;
+    },
   ): Promise<AnalysisResult>;
   getGate(projectKey: string, pr: number): Promise<GateResult>;
   /** The pull request's unresolved issues, 500 at most. */
@@ -152,8 +160,20 @@ export function createSonarClient(dependencies: SonarDependencies): SonarClient 
   }
 
   return {
-    async waitForAnalysis(projectKey, pr, headSha, { pollSec = 15, timeoutSec = 600 } = {}) {
+    async waitForAnalysis(projectKey, pr, headSha, { pollSec = 15, timeoutSec = 600, sameContent } = {}) {
       const deadline = now() + timeoutSec * 1000;
+      // Asked once for each commit: the answer cannot change.
+      const compared = new Map<string, boolean>();
+      const analysedThis = async (sha: string): Promise<boolean> => {
+        if (sha === headSha) return true;
+        if (sameContent === undefined) return false;
+        let same = compared.get(sha);
+        if (same === undefined) {
+          same = await sameContent(sha).catch(() => false);
+          compared.set(sha, same);
+        }
+        return same;
+      };
       for (;;) {
         const entries = await getList<PullRequestEntry>(
           "api/project_pull_requests/list",
@@ -161,7 +181,7 @@ export function createSonarClient(dependencies: SonarDependencies): SonarClient 
           "pullRequests",
         );
         const entry = entries.find(({ key }) => key === String(pr));
-        if (entry?.commit?.sha === headSha && entry.analysisDate !== undefined) {
+        if (entry?.commit && entry.analysisDate !== undefined && (await analysedThis(entry.commit.sha))) {
           return { status: "analysed", analysisDate: entry.analysisDate };
         }
         const remainingMs = deadline - now();
